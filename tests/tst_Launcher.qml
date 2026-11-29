@@ -1662,6 +1662,17 @@ TestCase {
         const label = findChild(launcher, "child-0-0")
         mouseClick(label, 20, label.height / 2)
         compare(controller.actionRuns, ["0:open-with"])
+        // Crossing the result below on the way to the actions leaves them;
+        // resting on it a moment gives it the highlight.
+        results.append({display: "kdeconnect.png", decoration: "image-png", subtext: "~/icons"})
+        tryVerify(() => findChild(launcher, "result-1") !== null)
+        list.positionViewAtIndex(1, ListView.End)
+        wait(50)
+        const below = findChild(launcher, "result-1")
+        mouseMove(below, 30, 20)
+        mouseMove(below, 40, 22)
+        compare(list.currentIndex, 0)
+        tryCompare(list, "currentIndex", 1)
         controller.actionResult = 1
         controller.actionsByRow = ({})
         results.clear()

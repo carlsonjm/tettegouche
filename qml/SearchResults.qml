@@ -30,12 +30,37 @@ Item {
         pointerAt = at
         if (!moved || row < 0 || launcher.guestDragged)
             return
-        if (resultList.currentIndex === row && launcher.selectedChildKey === key)
+        if (resultList.currentIndex === row && launcher.selectedChildKey === key) {
+            pointerDwell.stop()
             return
+        }
+        // Heading for the actions under the highlighted result can cross
+        // the result below them: another result takes the highlight, and
+        // their actions with it, only once the pointer stays on it a moment.
+        const current = resultList.currentItem
+        if (row !== resultList.currentIndex && current && current.hasChildren) {
+            pointerDwellRow = row
+            pointerDwell.restart()
+            return
+        }
+        pointerDwell.stop()
         resultList.currentIndex = row
         launcher.searchResults.pinSelection(row)
         launcher.selectedChildKey = key
         launcher.childLaunchFailed = false
+    }
+    property int pointerDwellRow: -1
+    Timer {
+        id: pointerDwell
+        interval: 180
+        onTriggered: {
+            const row = resultsArea.pointerDwellRow
+            if (row < 0 || row >= resultList.count || launcher.guestDragged) return
+            resultList.currentIndex = row
+            launcher.searchResults.pinSelection(row)
+            launcher.selectedChildKey = ""
+            launcher.childLaunchFailed = false
+        }
     }
     readonly property alias resultList: resultList
     // The scope line, 8 above the first row; rows 56 tall, the 32 icon with
