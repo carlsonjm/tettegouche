@@ -1351,7 +1351,7 @@ TestCase {
         const list = findChild(launcher, "search-result-list")
         list.currentIndex = 0
         launcher.selectedChildKey = ""
-        tryCompare(findChild(launcher, "result-0"), "height", 56 + 2 * 40 + 4 + 14)
+        tryCompare(findChild(launcher, "result-0"), "height", 56 + 2 * 32 + 2 + 6)
         compare(findChild(launcher, "result-1").height, 56)
         // Right goes in among the highlighted row's actions; Down goes
         // through them, then on to the next row, whose actions take their
@@ -1368,7 +1368,7 @@ TestCase {
         compare(list.currentIndex, 1)
         compare(launcher.selectedChildKey, "")
         tryCompare(findChild(launcher, "result-0"), "height", 56)
-        tryCompare(findChild(launcher, "result-1"), "height", 56 + 4 * 40 + 3 * 4 + 14)
+        tryCompare(findChild(launcher, "result-1"), "height", 56 + 4 * 32 + 3 * 2 + 6)
         // Show in Folder goes on in Files: Search stays and nothing failed.
         controller.actionResult = 0
         list.positionViewAtIndex(1, ListView.End)
@@ -1622,6 +1622,47 @@ TestCase {
         verify(Qt.colorEqual(findChild(list, "parent-highlight-0").color, "transparent"))
         results.clear()
     }
+    // Open With is the label over a file's actions: the keys pass it by and
+    // it never lights; the pointer moving onto an action chooses it, and its
+    // pill hugs its words.
+    function test_fileActionsUnderTheirLabel() {
+        controller.opened()
+        launcher.setDrawerOpen(false)
+        findChild(launcher, "search-query").text = "kdec"
+        controller.actionsByRow = {
+            0: [{label: "Open With…", action: "open-with"}, {label: "Show in Folder", action: "show-in-folder"},
+                {label: "Copy Path", action: "copy-path"}, {label: "Move to Trash", action: "trash"}]
+        }
+        results.append({display: "kdeconnect.svg", decoration: "image-svg+xml", subtext: "~/icons"})
+        const list = findChild(launcher, "search-result-list")
+        list.currentIndex = 0
+        launcher.selectedChildKey = ""
+        tryVerify(() => findChild(launcher, "child-0-3") !== null)
+        verify(launcher.enterResultChildren())
+        compare(launcher.selectedChildKey, launcher.childKey(controller.actionsByRow[0][1]))
+        verify(!findChild(launcher, "child-0-0").chosen)
+        launcher.moveResultSelection(-1)
+        compare(launcher.selectedChildKey, "")
+        // Set in from the result's name.
+        const copy = findChild(launcher, "child-0-2")
+        verify(copy.mapToItem(list, 0, 0).x > 56)
+        mouseMove(copy, 30, 10)
+        mouseMove(copy, 40, 12)
+        tryCompare(launcher, "selectedChildKey", launcher.childKey(controller.actionsByRow[0][2]))
+        verify(copy.chosen)
+        verify(!findChild(launcher, "result-key-0").shown)
+        const pill = findChild(launcher, "child-pill-0-2")
+        verify(pill.width < copy.width / 2)
+        // A tap on the label still opens the applications for the file.
+        controller.actionResult = 0
+        controller.actionRuns = []
+        const label = findChild(launcher, "child-0-0")
+        mouseClick(label, 20, label.height / 2)
+        compare(controller.actionRuns, ["0:open-with"])
+        controller.actionResult = 1
+        controller.actionsByRow = ({})
+        results.clear()
+    }
     function test_bluetoothChildrenCollapse() {
         controller.opened()
         controller.bluetoothResult = true
@@ -1632,19 +1673,23 @@ TestCase {
         controller.relatedRevision++
         tryVerify(function() { return findChild(launcher, "result-0") !== null })
         const result = findChild(launcher, "result-0")
-        tryCompare(result, "height", 154)
-        // The fill holds the setting's own row, not its detail rows.
+        tryCompare(result, "height", 56 + 2 * 32 + 2 + 6)
+        // The raised key holds the setting's own row, not its detail rows.
         const highlight = findChild(launcher, "parent-highlight-0")
         compare(highlight.height, 56)
         const list = findChild(launcher, "search-result-list")
         list.currentIndex = 0
         launcher.selectedChildKey = ""
-        const onResult = String(highlight.color)
+        const panel = findChild(launcher, "result-panel-0")
+        const key = findChild(launcher, "result-key-0")
+        verify(panel.visible)
+        compare(panel.height, result.height)
+        verify(key.shown)
         verify(launcher.enterResultChildren())
         compare(launcher.selectedChildKey, launcher.childKey(controller.relatedItems(0)[0]))
-        // Gone in, the setting keeps a lighter fill.
-        verify(String(highlight.color) !== onResult)
-        verify(highlight.color.a > 0)
+        // Gone in, the setting's row gives up its key; the panel stays.
+        verify(!key.shown)
+        verify(panel.visible)
         launcher.moveResultSelection(1)
         compare(launcher.selectedChildKey, launcher.childKey(controller.relatedItems(0)[1]))
         launcher.moveResultSelection(-1)
