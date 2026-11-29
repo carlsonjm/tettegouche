@@ -6,7 +6,6 @@ Comment=Open folders in Tettegouche's Files
 Exec=tettegouche --folder %u
 Icon=co.goodinput.tettegouche-files
 Terminal=false
-NoDisplay=true
 MimeType=inode/directory;
 Categories=System;FileManager;
 X-KDE-Protocols=KIO
