@@ -19,6 +19,22 @@ Item {
     required property KI18nContext words
     required property TextInput query
     required property Item searchField
+
+    // Where the pointer last was. A row chooses itself only when the pointer
+    // moves onto it, never when results move under a pointer resting still,
+    // as they do while the words are typed.
+    property point pointerAt: Qt.point(NaN, NaN)
+    function pointerOver(row, at) {
+        const moved = !isNaN(pointerAt.x) && (at.x !== pointerAt.x || at.y !== pointerAt.y)
+        pointerAt = at
+        if (!moved || row < 0 || launcher.guestDragged)
+            return
+        if (resultList.currentIndex === row && launcher.selectedChildKey === "")
+            return
+        launcher.selectedChildKey = ""
+        resultList.currentIndex = row
+        launcher.searchResults.pinSelection(row)
+    }
     readonly property alias resultList: resultList
     // The scope line, 8 above the first row; rows 56 tall, the 32 icon with
     // 12 above and below, and 4 apart.
@@ -318,13 +334,13 @@ Item {
             // The highlight holds the result's own row only: the raised key
             // the mode shown sits on. The rows under it take a key of their
             // own once the keys go in among them, and the result keeps a
-            // faint fill; under the pointer a row only washes faintly.
+            // faint fill. The pointer moving onto a row chooses it, so only
+            // one row is ever lit.
             Rectangle {
                 objectName: "parent-highlight-" + resultDelegate.index
                 width: parent.width; height: resultsArea.rowHeight; radius: launcher.paperRadius
                 color: resultDelegate.current
-                    ? (resultDelegate.childrenEntered ? tone.subtle : "transparent")
-                    : (hover.hovered ? tone.subtle : "transparent")
+                    && resultDelegate.childrenEntered ? tone.subtle : "transparent"
                 RaisedKey {
                     objectName: "result-key-" + resultDelegate.index
                     anchors.fill: parent
@@ -502,7 +518,11 @@ Item {
             id: resultTarget
             width: parent.width
             height: resultsArea.rowHeight
-            HoverHandler { id: hover }
+            HoverHandler {
+                id: hover
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                onPointChanged: resultsArea.pointerOver(resultDelegate.index, point.scenePosition)
+            }
             TapHandler {
                 enabled: !launcher.guestDragged && !launcher.applicationLaunchPending
                 longPressThreshold: 0.5

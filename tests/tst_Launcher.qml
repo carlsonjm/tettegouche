@@ -775,6 +775,11 @@ TestCase {
         compare(one.lineCount, 1)
         verify(one.font.pixelSize < 12 && one.font.pixelSize >= one.smallestSize)
         verify(one.contentWidth <= one.width + 0.5)
+        tryVerify(() => !one.truncated)
+        // However the type is set, a name the first guess leaves cut keeps
+        // shrinking until it is whole.
+        const narrow = createTemporaryObject(appName, test, {width: 40, text: "Authenticator", smallestSize: 4})
+        tryVerify(() => !narrow.truncated && narrow.contentWidth <= narrow.width + 0.5)
         const two = createTemporaryObject(appName, test, {width: 60, text: "Output Browser"})
         compare(two.font.pixelSize, 12)
         compare(two.lineCount, 2)
@@ -1599,6 +1604,23 @@ TestCase {
         controller.toType = false
         controller.opened()
         compare(query.text, "")
+    }
+    // The pointer moving onto a result chooses it, so one row is lit; a
+    // pointer resting still chooses nothing as results come in under it.
+    function test_pointerChoosesItsRow() {
+        controller.opened()
+        findChild(launcher, "search-query").text = "kden"
+        results.append({display: "Kdenlive", decoration: "kdenlive", subtext: "Video Editor"})
+        results.append({display: "kdenlive-slide.svg", decoration: "image-svg+xml", subtext: "~/icons"})
+        tryVerify(() => findChild(launcher, "result-1") !== null)
+        const list = findChild(launcher, "search-result-list")
+        tryCompare(list, "currentIndex", 0)
+        const second = findChild(launcher, "result-1")
+        mouseMove(second, 40, 20)
+        mouseMove(second, 60, 24)
+        tryCompare(list, "currentIndex", 1)
+        verify(Qt.colorEqual(findChild(list, "parent-highlight-0").color, "transparent"))
+        results.clear()
     }
     function test_bluetoothChildrenCollapse() {
         controller.opened()

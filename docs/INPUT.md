@@ -66,6 +66,7 @@ than repeat it.
 | Tap Open on a note Ask's answer names | Notes opens that note on its own card, and Search closes. |
 | Tap Do it on Ask's answer, where it offers one | Split Rock's broker makes the write the card names, such as keeping the answer in Notes, once, and the card says Done, or that it didn't work and why. Nothing is written before the tap. |
 | Tap Ask Codex after an answer, where Codex is signed in, or under Codex only; or press Enter under Codex only | The question goes on to Codex's own window and Search closes. Codex runs only from this tap or Enter, or from the person's own Settings switch. |
+| Move the pointer onto a result | It takes the highlight, so only one result is ever lit, and Enter opens it. Results arriving under a pointer resting still take nothing. |
 | Tap or click a result | Opens it. An application marked OPEN comes forward instead of opening again. A fact from Split Rock's Core, such as "Storage · 91% full", opens the card that acts on it; one of its Helpers, such as Check for updates, opens on its own, and Install an app opens searching for what was typed. |
 | Tap or click Layouts among the results, or the Layouts Helper, where Split Rock is installed | Search closes and the Layouts island opens in place in the band, above the panel, with nothing saved too: it then offers Save what's open. |
 | Tap or click Quick actions among the results, or its Helper | Search closes and the Quick actions island opens in place in the band, listing what to type for each action. It never opens a settings window. |
