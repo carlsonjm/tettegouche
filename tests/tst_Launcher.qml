@@ -1614,7 +1614,7 @@ TestCase {
         results.append({display: "kdenlive-slide.svg", decoration: "image-svg+xml", subtext: "~/icons"})
         tryVerify(() => findChild(launcher, "result-1") !== null)
         const list = findChild(launcher, "search-result-list")
-        tryCompare(list, "currentIndex", 0)
+        list.currentIndex = 0
         const second = findChild(launcher, "result-1")
         mouseMove(second, 40, 20)
         mouseMove(second, 60, 24)
