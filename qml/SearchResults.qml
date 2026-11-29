@@ -518,7 +518,8 @@ Item {
                         }
                         HoverHandler {
                             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-                            onPointChanged: if (!childRow.label)
+                            // Only while over it: letting go, its point resets.
+                            onPointChanged: if (hovered && !childRow.label)
                                 resultsArea.pointerOver(resultDelegate.index, point.scenePosition, launcher.childKey(childRow.modelData))
                         }
                         TapHandler {
@@ -540,7 +541,7 @@ Item {
             HoverHandler {
                 id: hover
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-                onPointChanged: resultsArea.pointerOver(resultDelegate.index, point.scenePosition)
+                onPointChanged: if (hovered) resultsArea.pointerOver(resultDelegate.index, point.scenePosition)
             }
             TapHandler {
                 enabled: !launcher.guestDragged && !launcher.applicationLaunchPending

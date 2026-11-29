@@ -1628,7 +1628,8 @@ TestCase {
     function test_fileActionsUnderTheirLabel() {
         controller.opened()
         launcher.setDrawerOpen(false)
-        findChild(launcher, "search-query").text = "kdec"
+        const query = findChild(launcher, "search-query")
+        query.text = "kdec"
         controller.actionsByRow = {
             0: [{label: "Open With…", action: "open-with"}, {label: "Show in Folder", action: "show-in-folder"},
                 {label: "Copy Path", action: "copy-path"}, {label: "Move to Trash", action: "trash"}]
@@ -1644,10 +1645,12 @@ TestCase {
         launcher.moveResultSelection(-1)
         compare(launcher.selectedChildKey, "")
         // Set in from the result's name.
+        list.positionViewAtIndex(0, ListView.End)
+        wait(50)
         const copy = findChild(launcher, "child-0-2")
         verify(copy.mapToItem(list, 0, 0).x > 56)
-        mouseMove(copy, 30, 10)
-        mouseMove(copy, 40, 12)
+        mouseMove(copy, 30, copy.height / 2)
+        mouseMove(copy, 40, copy.height / 2)
         tryCompare(launcher, "selectedChildKey", launcher.childKey(controller.actionsByRow[0][2]))
         verify(copy.chosen)
         verify(!findChild(launcher, "result-key-0").shown)
@@ -1662,6 +1665,7 @@ TestCase {
         controller.actionResult = 1
         controller.actionsByRow = ({})
         results.clear()
+        query.text = ""
     }
     function test_bluetoothChildrenCollapse() {
         controller.opened()
