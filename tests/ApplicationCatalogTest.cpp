@@ -417,22 +417,22 @@ private Q_SLOTS:
         const QString editor = QStringLiteral("gimpish.desktop");
         const QString named = QStringLiteral("gimpy.desktop");
         const QString folder = qEnvironmentVariable("XDG_DATA_HOME") + QStringLiteral("/applications/");
-        // Past the coarsest file system clock, so KDE's list sees the folder
-        // change since it was last built.
-        QTest::qSleep(1100);
+        // Made first, so it follows KDE's application list as the two apps
+        // arrive, as Apps does while Search runs.
+        ApplicationCatalog catalog;
+        // Gone again however this ends, and gone from KDE's list before the
+        // next case, so no later case counts them.
+        const auto cleanup = qScopeGuard([&] {
+            QFile::remove(folder + editor);
+            QFile::remove(folder + named);
+            QTest::qWaitFor([&] {
+                return catalog.applicationRow(editor) < 0 && catalog.applicationRow(named) < 0;
+            }, 15000);
+        });
         write(folder + editor, "[Desktop Entry]\nType=Application\nName=Picture Manipulation Kit\n"
                                "GenericName=Image Editor\nKeywords=GIMP;graphic;\nExec=true\n");
         write(folder + named, "[Desktop Entry]\nType=Application\nName=Gimpy\nExec=true\n");
-        // Gone again whatever happens below, so no later test counts them.
-        const auto cleanup = qScopeGuard([&] {
-            QTest::qSleep(1100);
-            QFile::remove(folder + editor);
-            QFile::remove(folder + named);
-            KSycoca::self()->ensureCacheValid();
-        });
-        KSycoca::self()->ensureCacheValid();
-        ApplicationCatalog catalog;
-        QVERIFY(rowOf(catalog, editor) >= 0 && rowOf(catalog, named) >= 0);
+        QTRY_VERIFY_WITH_TIMEOUT(rowOf(catalog, editor) >= 0 && rowOf(catalog, named) >= 0, 15000);
         catalog.setFilterText(QStringLiteral("gimp"));
         QCOMPARE(order(catalog), (QStringList{named, editor}));
         catalog.setFilterText(QStringLiteral("image edit"));
