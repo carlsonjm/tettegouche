@@ -17,6 +17,7 @@
 #include <QDir>
 #include <QFile>
 #include <QSettings>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -416,11 +417,22 @@ private Q_SLOTS:
         const QString editor = QStringLiteral("gimpish.desktop");
         const QString named = QStringLiteral("gimpy.desktop");
         const QString folder = qEnvironmentVariable("XDG_DATA_HOME") + QStringLiteral("/applications/");
+        // Past the coarsest file system clock, so KDE's list sees the folder
+        // change since it was last built.
+        QTest::qSleep(1100);
         write(folder + editor, "[Desktop Entry]\nType=Application\nName=Picture Manipulation Kit\n"
                                "GenericName=Image Editor\nKeywords=GIMP;graphic;\nExec=true\n");
         write(folder + named, "[Desktop Entry]\nType=Application\nName=Gimpy\nExec=true\n");
+        // Gone again whatever happens below, so no later test counts them.
+        const auto cleanup = qScopeGuard([&] {
+            QTest::qSleep(1100);
+            QFile::remove(folder + editor);
+            QFile::remove(folder + named);
+            KSycoca::self()->ensureCacheValid();
+        });
+        KSycoca::self()->ensureCacheValid();
         ApplicationCatalog catalog;
-        QTRY_VERIFY_WITH_TIMEOUT(rowOf(catalog, editor) >= 0 && rowOf(catalog, named) >= 0, 15000);
+        QVERIFY(rowOf(catalog, editor) >= 0 && rowOf(catalog, named) >= 0);
         catalog.setFilterText(QStringLiteral("gimp"));
         QCOMPARE(order(catalog), (QStringList{named, editor}));
         catalog.setFilterText(QStringLiteral("image edit"));
@@ -428,8 +440,6 @@ private Q_SLOTS:
         catalog.setFilterText(QStringLiteral("gi"));
         QVERIFY(!order(catalog).contains(editor));
         catalog.setFilterText({});
-        QVERIFY(QFile::remove(folder + editor));
-        QVERIFY(QFile::remove(folder + named));
     }
 
     // Installed while Search runs, an application joins Apps once KDE's
