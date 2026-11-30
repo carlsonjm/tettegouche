@@ -29,6 +29,7 @@
 #include <QPainter>
 #include <QPixmap>
 #include <KLocalizedString>
+#include <KService>
 
 inline bool withinQuietFolder(const QString &path, const QStringList &folders) {
     const auto clean = QDir::cleanPath(path);
@@ -370,6 +371,22 @@ inline bool foundInside(const KRunner::QueryMatch &match, const QString &query)
         && SearchPolicy::compact(query).size() >= 3;
 }
 
+// The words an installed app gave to be found by: its Keywords and its
+// GenericName. KDE's own app search finds an app by them, so a row it lists
+// for them is judged by them too.
+inline QStringList applicationSearchWords(const QString &applicationId) {
+    if (applicationId.isEmpty()) return {};
+    auto service = KService::serviceByStorageId(applicationId);
+    if (!service && applicationId.endsWith(QStringLiteral(".desktop")))
+        service = KService::serviceByStorageId(QFileInfo(applicationId).fileName());
+    if (!service && QFileInfo(applicationId).isAbsolute())
+        service = KService::serviceByDesktopPath(applicationId);
+    if (!service) return {};
+    auto words = service->keywords();
+    if (!service->genericName().isEmpty()) words.append(service->genericName());
+    return words;
+}
+
 inline int resultPriority(const KRunner::QueryMatch &match, const QString &query) {
     const int tier = searchTier(match);
     // Core's rows are listed only when the query asks for one by its words
@@ -390,6 +407,13 @@ inline int resultPriority(const KRunner::QueryMatch &match, const QString &query
     if (tier == 1) aliases.append(QFileInfo(matchFilePath(match)).completeBaseName());
     auto evidence = SearchPolicy::evaluate(match.text(), aliases,
         tier == 1 ? QString() : match.subtext(), query);
+    // An app found by a word it gave for itself, as GIMP by "gimp" when
+    // its name is GNU Image Manipulation Program.
+    if (tier == 0) {
+        const auto given = SearchPolicy::keywords(applicationSearchWords(runnerApplicationId(match)), query);
+        if (given.confidence < evidence.confidence
+            || (given.confidence == evidence.confidence && given.completion < evidence.completion)) evidence = given;
+    }
     // A file stem is a name, not a semantic alias: preserve ordinary prefix
     // confidence rather than promoting filename prefixes to named intent.
     if (tier == 1 && evidence.confidence == SearchPolicy::NamedIntent)

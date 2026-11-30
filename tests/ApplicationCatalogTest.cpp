@@ -17,6 +17,7 @@
 #include <QDir>
 #include <QFile>
 #include <QSettings>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -407,6 +408,38 @@ private Q_SLOTS:
         kept.setSortOrder(ApplicationCatalog::NameAscending);
         ApplicationCatalog last;
         QCOMPARE(last.sortOrder(), int(ApplicationCatalog::NameAscending));
+    }
+
+    // Apps finds an app by a word it gave for itself, as GIMP by "gimp",
+    // after every app whose own name holds the words.
+    void findsAppsByTheirKeywords()
+    {
+        const QString editor = QStringLiteral("gimpish.desktop");
+        const QString named = QStringLiteral("gimpy.desktop");
+        const QString folder = qEnvironmentVariable("XDG_DATA_HOME") + QStringLiteral("/applications/");
+        // Made first, so it follows KDE's application list as the two apps
+        // arrive, as Apps does while Search runs.
+        ApplicationCatalog catalog;
+        // Gone again however this ends, and gone from KDE's list before the
+        // next case, so no later case counts them.
+        const auto cleanup = qScopeGuard([&] {
+            QFile::remove(folder + editor);
+            QFile::remove(folder + named);
+            QTest::qWaitFor([&] {
+                return catalog.applicationRow(editor) < 0 && catalog.applicationRow(named) < 0;
+            }, 15000);
+        });
+        write(folder + editor, "[Desktop Entry]\nType=Application\nName=Picture Manipulation Kit\n"
+                               "GenericName=Image Editor\nKeywords=GIMP;graphic;\nExec=true\n");
+        write(folder + named, "[Desktop Entry]\nType=Application\nName=Gimpy\nExec=true\n");
+        QTRY_VERIFY_WITH_TIMEOUT(rowOf(catalog, editor) >= 0 && rowOf(catalog, named) >= 0, 15000);
+        catalog.setFilterText(QStringLiteral("gimp"));
+        QCOMPARE(order(catalog), (QStringList{named, editor}));
+        catalog.setFilterText(QStringLiteral("image edit"));
+        QCOMPARE(order(catalog), QStringList{editor});
+        catalog.setFilterText(QStringLiteral("gi"));
+        QVERIFY(!order(catalog).contains(editor));
+        catalog.setFilterText({});
     }
 
     // Installed while Search runs, an application joins Apps once KDE's

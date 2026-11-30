@@ -1060,6 +1060,17 @@ QPair<QString, QString> ApplicationCatalog::folderSection(const QVector<int> &me
     return sectionOf(ordered.constFirst());
 }
 
+bool ApplicationCatalog::givenWordsFit(const Entry &entry, const QString &filter)
+{
+    if (!entry.service || filter.size() < 3) return false;
+    QStringList words = entry.service->keywords();
+    words.append(entry.service->genericName());
+    for (const QString &word : std::as_const(words)) {
+        if (!word.isEmpty() && word.startsWith(filter, Qt::CaseInsensitive)) return true;
+    }
+    return entry.service->genericName().contains(filter, Qt::CaseInsensitive);
+}
+
 void ApplicationCatalog::rebuildVisibleRows(QVector<Entry> *entries)
 {
     const int wasDrawn = m_drawnFolders;
@@ -1072,15 +1083,22 @@ void ApplicationCatalog::rebuildVisibleRows(QVector<Entry> *entries)
     m_drawnFolders = drawn.size();
 
     if (!m_filterText.isEmpty()) {
-        QVector<int> entries;
+        // Apps whose name holds the words first, then those found by a word
+        // they gave for themselves (Keywords, GenericName): GIMP by "gimp".
+        QVector<int> entries, given;
         for (int at = 0; at < m_entries.size(); ++at) {
             const Entry &entry = m_entries.at(at);
-            if (shown(entry) && entry.name.contains(m_filterText, Qt::CaseInsensitive)) {
+            if (!shown(entry)) continue;
+            if (entry.name.contains(m_filterText, Qt::CaseInsensitive)) {
                 entries.append(at);
+            } else if (givenWordsFit(entry, m_filterText)) {
+                given.append(at);
             }
         }
         sortEntries(entries);
-        for (int at : entries) m_visibleRows.append({ApplicationRow, at, {}});
+        sortEntries(given);
+        for (int at : std::as_const(entries)) m_visibleRows.append({ApplicationRow, at, {}});
+        for (int at : std::as_const(given)) m_visibleRows.append({ApplicationRow, at, {}});
     } else {
         QSet<int> inFolders;
         for (const QVector<int> &members : drawn) {
