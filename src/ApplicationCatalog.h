@@ -226,6 +226,9 @@ private:
         QDateTime installed;
     };
 
+    // Whether a filter begins one of the words an app gave to be found by.
+    static bool givenWordsFit(const Entry &entry, const QString &filter);
+
     struct Folder {
         QString id;
         QString name;

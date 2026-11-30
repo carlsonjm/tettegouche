@@ -192,6 +192,18 @@ int main(int argc, char **argv)
         if (evaluate(QStringLiteral("Localized destination"), {alias}, {}, alias).confidence != Exact) return 34;
     }
     if (name(QStringLiteral("Wi-Fi"), QStringLiteral("wifi")).confidence != Exact) return 35;
+    // An app found by a word it gave for itself: GIMP by "gimp", named
+    // intent below an app called what was typed, above a description.
+    const QStringList gimpWords{QStringLiteral("GIMP"), QStringLiteral("graphic"), QStringLiteral("Image Editor")};
+    if (keywords(gimpWords, QStringLiteral("gimp")).confidence != NamedIntent) return 900;
+    if (keywords(gimpWords, QStringLiteral("gim")).confidence != NamedIntent) return 901;
+    if (keywords(gimpWords, QStringLiteral("gi")).confidence != Unrelated) return 902;
+    if (keywords(gimpWords, QStringLiteral("image edit")).confidence != NamedIntent) return 903;
+    if (keywords(gimpWords, QStringLiteral("photoshop")).confidence != Unrelated) return 904;
+    if (!(priority(name(QStringLiteral("Gimp"), QStringLiteral("gimp")), 0)
+          < priority(keywords(gimpWords, QStringLiteral("gimp")), 0))) return 905;
+    if (!(priority(keywords(gimpWords, QStringLiteral("gimp")), 0)
+          < 5000)) return 906;
     if (name(QStringLiteral("Restore"), QStringLiteral("stor")).confidence != Unrelated) return 36;
     if (evaluate(QStringLiteral("Zen"), {}, QStringLiteral("Web browser"), QStringLiteral("browser")).confidence != Context) return 37;
     if (evaluate(QStringLiteral("KCalc"), {}, QStringLiteral("Scientific Calculator"), QStringLiteral("wifi")).confidence != Unrelated) return 38;

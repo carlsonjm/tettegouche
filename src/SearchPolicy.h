@@ -52,6 +52,24 @@ inline Evidence evaluate(const QString &title, const QStringList &aliases,
     return best;
 }
 
+// An app's own search words, from its desktop file: its Keywords and its
+// GenericName ("GIMP", "Image Editor" for GNU Image Manipulation Program).
+// The app chose them to be found by, so one typed whole or begun stands as
+// named intent: below an app whose own name was typed, above words found
+// only in a description. Two letters say too little.
+inline Evidence keywords(const QStringList &words, const QString &query) {
+    Evidence best;
+    if (compact(query).size() < 3) return best;
+    for (const auto &word : words) {
+        auto candidate = name(word, query);
+        if (candidate.confidence == Exact || candidate.confidence == Prefix)
+            candidate.confidence = NamedIntent;
+        if (candidate.confidence < best.confidence
+            || (candidate.confidence == best.confidence && candidate.completion < best.completion)) best = candidate;
+    }
+    return best;
+}
+
 constexpr int priority(Evidence evidence, int kind) {
     // Confidence first; apps/files/aids resolve comparable evidence. Shorter
     // completions only break ties within the same confidence and kind.

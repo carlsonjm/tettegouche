@@ -409,7 +409,7 @@ if(BUILD_TESTING)
     add_test(NAME quick-actions-test COMMAND quick-actions-test)
     qt_add_executable(omni-results-test tests/OmniResultsTest.cpp src/OmniResults.h)
     target_include_directories(omni-results-test PRIVATE src)
-    target_link_libraries(omni-results-test PRIVATE KF6::Runner KF6::I18n Qt6::Gui Qt6::DBus)
+    target_link_libraries(omni-results-test PRIVATE KF6::Runner KF6::Service KF6::I18n Qt6::Gui Qt6::DBus)
     add_test(NAME omni-results-test COMMAND omni-results-test)
     set_tests_properties(omni-results-test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Split Rock's Ask, as a stand-in on a private bus.

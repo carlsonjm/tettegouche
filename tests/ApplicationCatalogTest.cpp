@@ -409,6 +409,29 @@ private Q_SLOTS:
         QCOMPARE(last.sortOrder(), int(ApplicationCatalog::NameAscending));
     }
 
+    // Apps finds an app by a word it gave for itself, as GIMP by "gimp",
+    // after every app whose own name holds the words.
+    void findsAppsByTheirKeywords()
+    {
+        const QString editor = QStringLiteral("gimpish.desktop");
+        const QString named = QStringLiteral("gimpy.desktop");
+        const QString folder = qEnvironmentVariable("XDG_DATA_HOME") + QStringLiteral("/applications/");
+        write(folder + editor, "[Desktop Entry]\nType=Application\nName=Picture Manipulation Kit\n"
+                               "GenericName=Image Editor\nKeywords=GIMP;graphic;\nExec=true\n");
+        write(folder + named, "[Desktop Entry]\nType=Application\nName=Gimpy\nExec=true\n");
+        ApplicationCatalog catalog;
+        QTRY_VERIFY_WITH_TIMEOUT(rowOf(catalog, editor) >= 0 && rowOf(catalog, named) >= 0, 15000);
+        catalog.setFilterText(QStringLiteral("gimp"));
+        QCOMPARE(order(catalog), (QStringList{named, editor}));
+        catalog.setFilterText(QStringLiteral("image edit"));
+        QCOMPARE(order(catalog), QStringList{editor});
+        catalog.setFilterText(QStringLiteral("gi"));
+        QVERIFY(!order(catalog).contains(editor));
+        catalog.setFilterText({});
+        QVERIFY(QFile::remove(folder + editor));
+        QVERIFY(QFile::remove(folder + named));
+    }
+
     // Installed while Search runs, an application joins Apps once KDE's
     // application list has it, and removed, it leaves. The words typed, the
     // applications hidden and the folders hold over each change; a folder
