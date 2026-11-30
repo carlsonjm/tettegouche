@@ -409,6 +409,10 @@ Item {
         }
     }
     function childKey(child) { return JSON.stringify([child.label, child.status || "", child.action || ""]) }
+    // Open With is the label over a file's actions, not one of them: the
+    // keys pass it by, and only a tap opens it.
+    function childIsLabel(child) { return child.action === "open-with" }
+    function choosableChildren() { return currentChildren().filter(function(item) { return !root.childIsLabel(item) }) }
     function currentChildren() {
         const row = root.searchResults.selectionPinned()
             ? root.searchResults.selectedRow() : resultList.currentIndex
@@ -439,7 +443,7 @@ Item {
             }
         }
         if (root.selectedChildKey !== "") {
-            const children = currentChildren()
+            const children = choosableChildren()
             const child = children.findIndex(function(item) { return root.childKey(item) === root.selectedChildKey })
             if (direction > 0 && child >= 0 && child + 1 < children.length) {
                 root.selectedChildKey = root.childKey(children[child + 1])
@@ -460,7 +464,7 @@ Item {
     }
     function enterResultChildren() {
         if (root.selectedChildKey !== "" || resultList.currentIndex < 0) return false
-        const children = currentChildren()
+        const children = choosableChildren()
         if (!children.length) return false
         root.searchResults.pinSelection(resultList.currentIndex)
         root.selectedChildKey = root.childKey(children[0])

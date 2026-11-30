@@ -19,13 +19,33 @@ Text {
     maximumLineCount: 2
     lineHeight: 0.95
     elide: Text.ElideRight
-    font.pixelSize: {
+    // A first guess from the widest word scaled down in proportion, then
+    // smaller in steps while the name is still cut: type is not set exactly
+    // in proportion to its size, and the guess alone could leave a name
+    // such as Authenticator cut short.
+    property real fitted: naturalSize
+    font.pixelSize: fitted
+    function guess() {
         const words = (text || "").split(/\s+/)
         let widest = 0
         for (const word of words) widest = Math.max(widest, measure.advanceWidth(word))
         if (widest <= width || widest <= 0 || width <= 0) return naturalSize
         return Math.max(smallestSize, Math.floor(naturalSize * width / widest * 4) / 4)
     }
+    function refit() {
+        fitted = guess()
+        Qt.callLater(shrinkWhileCut)
+    }
+    function shrinkWhileCut() {
+        if (width > 0 && (truncated || contentWidth > width + 0.5) && fitted > smallestSize) {
+            fitted = Math.max(smallestSize, fitted - 0.25)
+            Qt.callLater(shrinkWhileCut)
+        }
+    }
+    onTextChanged: refit()
+    onWidthChanged: refit()
+    onNaturalSizeChanged: refit()
+    Component.onCompleted: refit()
     FontMetrics {
         id: measure
         font.family: name.font.family

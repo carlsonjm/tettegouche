@@ -19,6 +19,49 @@ Item {
     required property KI18nContext words
     required property TextInput query
     required property Item searchField
+
+    // Where the pointer last was. A row chooses itself only when the pointer
+    // moves onto it, never when results move under a pointer resting still,
+    // as they do while the words are typed.
+    property point pointerAt: Qt.point(NaN, NaN)
+    function pointerOver(row, at, child) {
+        const key = child || ""
+        const moved = !isNaN(pointerAt.x) && (at.x !== pointerAt.x || at.y !== pointerAt.y)
+        pointerAt = at
+        if (!moved || row < 0 || launcher.guestDragged)
+            return
+        if (resultList.currentIndex === row && launcher.selectedChildKey === key) {
+            pointerDwell.stop()
+            return
+        }
+        // Heading for the actions under the highlighted result can cross
+        // the result below them: another result takes the highlight, and
+        // their actions with it, only once the pointer stays on it a moment.
+        const current = resultList.currentItem
+        if (row !== resultList.currentIndex && current && current.hasChildren) {
+            pointerDwellRow = row
+            pointerDwell.restart()
+            return
+        }
+        pointerDwell.stop()
+        resultList.currentIndex = row
+        launcher.searchResults.pinSelection(row)
+        launcher.selectedChildKey = key
+        launcher.childLaunchFailed = false
+    }
+    property int pointerDwellRow: -1
+    Timer {
+        id: pointerDwell
+        interval: 180
+        onTriggered: {
+            const row = resultsArea.pointerDwellRow
+            if (row < 0 || row >= resultList.count || launcher.guestDragged) return
+            resultList.currentIndex = row
+            launcher.searchResults.pinSelection(row)
+            launcher.selectedChildKey = ""
+            launcher.childLaunchFailed = false
+        }
+    }
     readonly property alias resultList: resultList
     // The scope line, 8 above the first row; rows 56 tall, the 32 icon with
     // 12 above and below, and 4 apart.
@@ -308,23 +351,29 @@ Item {
             readonly property bool childrenEntered: current && launcher.selectedChildKey !== ""
 
             width: resultList.width
-            height: resultsArea.rowHeight + deviceChildren.height + (hasChildren ? 14 : 0)
+            height: resultsArea.rowHeight + deviceChildren.height + (hasChildren ? 6 : 0)
             onHeightChanged: resultList.relayoutSoon()
             // A row whose result is gone is never drawn, wherever it was
             // left.
             visible: index >= 0
             radius: launcher.paperRadius
             color: "transparent"
-            // The highlight holds the result's own row only: the raised key
-            // the mode shown sits on. The rows under it take a key of their
-            // own once the keys go in among them, and the result keeps a
-            // faint fill; under the pointer a row only washes faintly.
+            // A result with rows under it is one panel while it is the
+            // highlighted one: a faint fill runs down around its rows, so
+            // they read as its own and not as more results. The raised key
+            // holds the result's own row; a row under it takes a pill of its
+            // own once chosen. The pointer moving onto a row chooses it, so
+            // only one row is ever lit.
+            Rectangle {
+                objectName: "result-panel-" + resultDelegate.index
+                width: parent.width; height: parent.height; radius: launcher.paperRadius
+                visible: resultDelegate.current && resultDelegate.hasChildren
+                color: tone.subtle
+            }
             Rectangle {
                 objectName: "parent-highlight-" + resultDelegate.index
                 width: parent.width; height: resultsArea.rowHeight; radius: launcher.paperRadius
-                color: resultDelegate.current
-                    ? (resultDelegate.childrenEntered ? tone.subtle : "transparent")
-                    : (hover.hovered ? tone.subtle : "transparent")
+                color: "transparent"
                 RaisedKey {
                     objectName: "result-key-" + resultDelegate.index
                     anchors.fill: parent
@@ -443,49 +492,61 @@ Item {
                 }
             }
 
+            // Set in from the result's name, so the rows read as apart from
+            // the result itself, and close together under it. Open With is
+            // the label over a file's actions: quiet, never lit, and a tap
+            // still opens the applications for the file.
             Column {
                 id: deviceChildren
-                x: 56
-                // A gap under the result's own fill, so the first row's pill
-                // stands apart from it.
-                y: resultsArea.rowHeight + 6
+                x: 12 + 44 + 24 - 12
+                y: resultsArea.rowHeight
                 width: parent.width - x - 12
-                spacing: 4
+                spacing: 2
                 Repeater {
                     model: resultDelegate.childRows
-                    delegate: Rectangle {
+                    delegate: Item {
                         id: childRow
                         required property var modelData
                         required property int index
                         objectName: "child-" + resultDelegate.index + "-" + index
                         Accessible.role: Accessible.Button
                         readonly property bool action: !!modelData.action
+                        readonly property bool label: launcher.childIsLabel(modelData)
                         Accessible.name: modelData.status ? words.i18nc("a setting, then its state", "%1 · %2", modelData.label, modelData.status) : modelData.label
                         width: deviceChildren.width
-                        height: 40
-                        radius: height / 2
-                        readonly property bool chosen: resultDelegate.current
+                        height: 32
+                        readonly property bool chosen: resultDelegate.current && !label
                             && launcher.selectedChildKey === launcher.childKey(modelData)
-                        color: !chosen && childHover.hovered ? tone.subtle : "transparent"
-                        RaisedKey {
-                            anchors.fill: parent
-                            tone: resultsArea.tone
-                            fadeDuration: launcher.ms(120)
-                            shown: childRow.chosen
+                        // The pill hugs its words.
+                        Item {
+                            objectName: "child-pill-" + resultDelegate.index + "-" + childRow.index
+                            width: Math.min(parent.width, childText.implicitWidth + 24)
+                            height: parent.height
+                            RaisedKey {
+                                anchors.fill: parent
+                                tone: resultsArea.tone
+                                fadeDuration: launcher.ms(120)
+                                shown: childRow.chosen
+                            }
                         }
-                        Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 5; height: 5; radius: 2.5; color: launcher.secondaryText }
                         Text {
-                            x: 27; width: parent.width - x - 12; height: parent.height
+                            id: childText
+                            x: 12; width: parent.width - x - 12; height: parent.height
                             text: launcher.childLaunchFailed && launcher.selectedChildKey === launcher.childKey(childRow.modelData)
                                 ? (childRow.action ? words.i18nc("an action, then why it did not happen", "%1 · Couldn't do that—try again", childRow.modelData.label)
                                     : words.i18nc("a setting, then why it did not open", "%1 · Couldn't open settings—try again", childRow.modelData.label))
                                 : childRow.modelData.status ? words.i18nc("a setting, then its state", "%1 · %2", childRow.modelData.label, childRow.modelData.status)
                                 : childRow.modelData.label
                             font.pixelSize: childRow.action ? 15 : 12
-                            color: childRow.action ? launcher.primaryText : launcher.secondaryText
+                            color: childRow.action && !childRow.label ? launcher.primaryText : launcher.secondaryText
                             verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                         }
-                        HoverHandler { id: childHover }
+                        HoverHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                            // Only while over it: letting go, its point resets.
+                            onPointChanged: if (hovered && !childRow.label)
+                                resultsArea.pointerOver(resultDelegate.index, point.scenePosition, launcher.childKey(childRow.modelData))
+                        }
                         TapHandler {
                             enabled: !launcher.guestDragged && !launcher.applicationLaunchPending
                             onPressedChanged: if (pressed) {
@@ -502,7 +563,11 @@ Item {
             id: resultTarget
             width: parent.width
             height: resultsArea.rowHeight
-            HoverHandler { id: hover }
+            HoverHandler {
+                id: hover
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                onPointChanged: if (hovered) resultsArea.pointerOver(resultDelegate.index, point.scenePosition)
+            }
             TapHandler {
                 enabled: !launcher.guestDragged && !launcher.applicationLaunchPending
                 longPressThreshold: 0.5

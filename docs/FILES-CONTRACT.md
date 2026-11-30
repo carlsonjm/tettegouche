@@ -87,7 +87,8 @@ in [INPUT.md](INPUT.md).
   Tettegouche switches on neither: the handler ranks below Dolphin, and the D-Bus
   service file is installed aside under `share/tettegouche`. Files is the file
   manager once it is KDE's default for folders and that file is placed where
-  D-Bus looks for services.
+  D-Bus looks for services. Files is listed among the applications, so
+  Search finds it by its name and opens it in its own window, as the dock does.
 - A local folder opens in Files, the first in the tab shown and each other in a
   tab of its own; Recent opens Files' Recent. Files asked to be shown open chosen
   in their folder, less any outside the first one's; asked for Properties, the

@@ -66,6 +66,8 @@ rg -q '^Exec=tettegouche --drawer apps$' "${project_root}/io.github.carlsonjm.Te
 rg -q '^Icon=co.goodinput.tettegouche-apps$' "${project_root}/io.github.carlsonjm.Tettegouche.Apps.desktop"
 rg -q '^Icon=co.goodinput.tettegouche-files$' "${project_root}/io.github.carlsonjm.Tettegouche.Files.desktop"
 ! rg -q '^NoDisplay=true$' "${project_root}/io.github.carlsonjm.Tettegouche.Apps.desktop"
+# Files is listed among the applications, so Search finds it by its name.
+! rg -q '^NoDisplay=true$' "${project_root}/io.github.carlsonjm.Tettegouche.Files.desktop"
 rg -q 'K_PLUGIN_CLASS_WITH_JSON' \
     "${project_root}/src/TettegoucheApplet.cpp"
 rg -qi 'no background service' "${project_root}/README.md"
