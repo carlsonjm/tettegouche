@@ -2262,6 +2262,50 @@ TestCase {
         verify(!shelves.opened)
     }
 
+    // More than eight shelves go on a next page: a dot shows it, and a short
+    // mouse drag along the cards turns to it and back.
+    function test_savedShelvesPages() {
+        // All four sections on, so Search scrolls around the cards.
+        fillRecent(4)
+        const more = savedStub.shelves.slice()
+        for (let i = 0; i < 5; ++i) more.push({title: "Extra" + i, folder: true, items: [savedStub.site("X" + i)]})
+        savedStub.shelves = more
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const dots = findChild(launcher, "saved-shelf-dots")
+        tryVerify(() => dots.visible)
+        const firstRow = findChild(launcher, "first-row")
+        tryVerify(() => firstRow.scrolls)
+        firstRow.contentY = findChild(launcher, "saved-shelves").y
+        const cards = findChild(launcher, "saved-shelf-cards")
+        compare(cards.count, 2)
+        compare(cards.page, 0)
+        // Pressed on a site's tile, as a hand on a mouse would.
+        const tile = findChild(launcher, "saved-shelf-2-site-0")
+        const y = tile.mapToItem(cards, 0, tile.height / 2).y
+        mousePress(cards, cards.width * 0.6, y)
+        for (let step = 1; step <= 10; ++step) {
+            mouseMove(cards, cards.width * 0.6 - step * cards.width * 0.025, y)
+            wait(16)
+        }
+        // A mouse comes to rest before letting go.
+        wait(300)
+        mouseRelease(cards, cards.width * 0.35, y)
+        tryCompare(cards, "page", 1)
+        tryCompare(cards, "contentX", cards.width)
+        verify(findChild(launcher, "saved-shelf-8") !== null)
+        mousePress(cards, cards.width * 0.3, y)
+        for (let step = 1; step <= 10; ++step) {
+            mouseMove(cards, cards.width * 0.3 + step * cards.width * 0.025, y)
+            wait(16)
+        }
+        wait(300)
+        mouseRelease(cards, cards.width * 0.55, y)
+        tryCompare(cards, "contentX", 0)
+        savedStub.reset()
+    }
+
     // Settings orders the modes along the top and the sections under the
     // field, and can leave the Files mode off.
     function test_modeAndSectionOrder() {

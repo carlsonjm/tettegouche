@@ -49,6 +49,7 @@ Item {
     }
     function reset() {
         path = []
+        pageMotion.stop()
         cardRow.positionViewAtBeginning()
         cardRow.contentX = 0
         siteRow.restart()
@@ -232,7 +233,7 @@ Item {
                     opacity: cardRow.page === dot.index ? 0.9 : 0.3
                 }
                 TapHandler {
-                    onTapped: cardRow.positionViewAtIndex(dot.index, ListView.Beginning)
+                    onTapped: cardRow.toPage(dot.index)
                 }
             }
         }
@@ -247,12 +248,43 @@ Item {
         height: 2 * shelves.cardHeight + shelves.cardGap
         visible: !shelves.opened
         orientation: ListView.Horizontal
-        snapMode: ListView.SnapOneItem
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: count > 1
         model: shelves.pages
+        // A drag a little way along turns one page, as a quick flick does; a
+        // short or slow one, as a mouse makes, no longer slides back.
+        property real dragFrom: 0
+        onDraggingChanged: {
+            if (dragging) {
+                pageMotion.stop()
+                dragFrom = contentX
+                return
+            }
+            const room = Math.max(1, width)
+            const from = Math.round(dragFrom / room)
+            const moved = contentX - dragFrom
+            let to = from
+            if (moved > room * 0.12 || horizontalVelocity > 400) to = from + 1
+            else if (moved < -room * 0.12 || horizontalVelocity < -400) to = from - 1
+            to = Math.max(0, Math.min(count - 1, to))
+            cancelFlick()
+            pageMotion.to = to * room
+            pageMotion.restart()
+        }
+        NumberAnimation {
+            id: pageMotion
+            target: cardRow
+            property: "contentX"
+            duration: shelves.launcher.ms(220)
+            easing.type: Easing.OutCubic
+        }
+
         readonly property int page: Math.round(contentX / Math.max(1, width))
+        function toPage(at) {
+            pageMotion.to = Math.max(0, Math.min(count - 1, at)) * width
+            pageMotion.restart()
+        }
         delegate: Item {
             id: cardPage
             required property int index
