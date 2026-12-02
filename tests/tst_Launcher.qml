@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtTest
 import "../qml" as App
 
@@ -2225,6 +2226,34 @@ TestCase {
 
     // A site on a shelf's card opens from Search's first screen; the name
     // opens the shelf as pills, with a way back and Open all as a group.
+    // A mark on a shelf card names its site on hover, and a hold names it
+    // without opening it.
+    function test_savedShelfSiteNamed() {
+        fillRecent(2)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const shelves = findChild(launcher, "saved-shelves")
+        const firstRow = findChild(launcher, "first-row")
+        tryVerify(() => firstRow.scrolls)
+        firstRow.contentY = shelves.y
+        const first = findChild(launcher, "saved-shelf-0-site-0")
+        tryVerify(() => first && first.visible && first.width > 0)
+        verify(!first.QQC2.ToolTip.visible)
+        mouseMove(first, first.width / 2, first.height / 2)
+        tryVerify(() => first.QQC2.ToolTip.visible)
+        compare(first.QQC2.ToolTip.text, first.node.title)
+        mouseMove(shelves, 2, 2)
+        tryVerify(() => !first.QQC2.ToolTip.visible)
+        const opened = savedStub.opened.length
+        mousePress(first, first.width / 2, first.height / 2)
+        tryVerify(() => first.held, 3000)
+        tryVerify(() => first.QQC2.ToolTip.visible)
+        mouseRelease(first, first.width / 2, first.height / 2)
+        compare(savedStub.opened.length, opened)
+        tryVerify(() => !first.held, 3000)
+    }
+
     function test_savedShelvesOpen() {
         fillRecent(2)
         launcher.savedSites = savedStub

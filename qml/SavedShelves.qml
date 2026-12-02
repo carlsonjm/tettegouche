@@ -4,6 +4,7 @@
 */
 
 import QtQuick
+import QtQuick.Controls as QQC2
 import org.kde.ki18n
 
 pragma ComponentBehavior: Bound
@@ -154,7 +155,25 @@ Item {
             enabled: !shelves.launcher.guestDragged && !shelves.launcher.applicationLaunchPending
             gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: shelves.choose(site.node)
+            // Held, by a finger that has no hover, it names the site rather
+            // than opening it.
+            onLongPressed: {
+                site.held = true
+                letGo.stop()
+            }
+            onPressedChanged: if (!pressed && site.held) letGo.restart()
         }
+        // A mark says little alone: its site's name shows on hover, or while
+        // held and a moment after.
+        property bool held: false
+        Timer {
+            id: letGo
+            interval: 1500
+            onTriggered: site.held = false
+        }
+        QQC2.ToolTip.visible: !!site.node && (site.held || siteHover.hovered)
+        QQC2.ToolTip.text: site.node ? site.node.title : ""
+        QQC2.ToolTip.delay: site.held ? 0 : 600
     }
 
     // The heading: "Shelves", or an opened shelf's way back, name and how
