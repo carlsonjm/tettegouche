@@ -2141,8 +2141,9 @@ TestCase {
         controller.guestMode = false
     }
 
-    // A site's picture shows at 24 and is never drawn past its own pixels:
-    // a smaller one keeps its own size rather than blurring.
+    // Every site's mark is the same size: a picture of any size fills the
+    // place, and a site with none, or one that will not load, has a round
+    // letter tile whose colour stays with the site.
     Component {
         id: faceMaker
         App.SavedSiteFace {
@@ -2150,7 +2151,7 @@ TestCase {
             height: 24
         }
     }
-    function test_savedSiteFaceNeverStretched() {
+    function test_savedSiteFaceOneSize() {
         const small = faceMaker.createObject(launcher, {node: {title: "Small", url: "https://s.example/", folder: false,
             icon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHUlEQVR4nGM8oaHxn4ECwESJ5lEDRg0YNWAwGQAAvWwCN0+Ngt8AAAAASUVORK5CYII="}})
         const large = faceMaker.createObject(launcher, {node: {title: "Large", url: "https://l.example/", folder: false,
@@ -2159,10 +2160,27 @@ TestCase {
         const largePicture = large.children[0]
         tryCompare(smallPicture, "status", Image.Ready)
         tryCompare(largePicture, "status", Image.Ready)
-        compare(smallPicture.width, 16 / Screen.devicePixelRatio)
+        compare(smallPicture.width, 24)
         compare(largePicture.width, 24)
-        small.destroy()
-        large.destroy()
+        verify(smallPicture.visible)
+        verify(!findChild(small, "saved-site-letter").visible)
+        // No picture: a letter tile, the same colour each time for the site.
+        const bare = faceMaker.createObject(launcher, {node: {title: "  herald", url: "https://www.herald.example/news", folder: false}})
+        const again = faceMaker.createObject(launcher, {node: {title: "The Herald", url: "https://herald.example/", folder: false}})
+        const tile = findChild(bare, "saved-site-letter")
+        verify(tile.visible)
+        compare(tile.width, 24)
+        compare(bare.letter, "H")
+        compare(bare.host, "herald.example")
+        compare(String(bare.tileColour), String(again.tileColour))
+        // A picture that will not load falls back to the tile.
+        const broken = faceMaker.createObject(launcher, {node: {title: "Broken", url: "https://b.example/", folder: false,
+            icon: "data:image/png;base64,AAAA"}})
+        tryVerify(() => findChild(broken, "saved-site-letter").visible)
+        // A folder shows a folder, not a tile.
+        const folder = faceMaker.createObject(launcher, {node: {title: "News", folder: true, items: []}})
+        verify(!findChild(folder, "saved-site-letter").visible)
+        for (const made of [small, large, bare, again, broken, folder]) made.destroy()
     }
 
     // A favorite opens its site in the browser and Search goes; a folder

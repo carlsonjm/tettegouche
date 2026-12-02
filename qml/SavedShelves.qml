@@ -140,7 +140,7 @@ Item {
         SavedSiteFace {
             anchors.centerIn: parent
             node: site.node
-            // 24, the smallest a site supplies; never past the picture's own.
+            // Every site's mark at 24, as in the pills.
             width: Math.round(Math.min(24, site.width * 0.7))
             height: width
         }
