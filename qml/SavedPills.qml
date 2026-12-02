@@ -101,6 +101,12 @@ ListView {
         if (page.length > 0) found.push(page)
         return found
     }
+    // The page come to, and a way to any page, for the dots that show it.
+    readonly property int page: Math.round(contentX / Math.max(1, width))
+    function toPage(at) {
+        pageMotion.to = Math.max(0, Math.min(count - 1, at)) * width
+        pageMotion.restart()
+    }
     function restart() {
         pageMotion.stop()
         positionViewAtBeginning()

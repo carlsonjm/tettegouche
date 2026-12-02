@@ -23,6 +23,12 @@ Item {
     // The folders opened, outermost first.
     property var path: []
     readonly property var shown: path.length > 0 ? (path[path.length - 1].items || []) : items
+    // Its pages, for the dots in the heading above.
+    readonly property int pages: pills.pages.length
+    readonly property int page: pills.page
+    function toPage(at) {
+        pills.toPage(at)
+    }
     function back() {
         path = path.slice(0, path.length - 1)
         pills.restart()

@@ -216,8 +216,22 @@ Flickable {
         property string prefix
         property bool seeAllShown: true
         property string seeAllText: words.i18n("See all")
+        // Where the row under it is slid by pages, a dot for each before See all.
+        property int pageCount: 0
+        property int page: 0
         signal seeAll()
+        signal pageChosen(int at)
         height: 40
+        PageDots {
+            objectName: head.prefix + "-dots"
+            launcher: firstRow.launcher
+            anchors.right: seeAllPlace.visible ? seeAllPlace.left : parent.right
+            anchors.rightMargin: seeAllPlace.visible ? 0 : 8
+            height: 40
+            count: head.pageCount
+            current: head.page
+            onChosen: at => head.pageChosen(at)
+        }
         Text {
             x: 12
             anchors.verticalCenter: parent.verticalCenter
@@ -227,6 +241,7 @@ Flickable {
             font.weight: Font.DemiBold
         }
         Item {
+            id: seeAllPlace
             objectName: head.prefix + "-see-all"
             anchors.right: parent.right
             width: seeAllRow.implicitWidth + 24
@@ -564,6 +579,9 @@ Flickable {
         prefix: "saved-favorites"
         seeAllShown: !!firstRow.savedSites && firstRow.savedSites.allSitesOffered
         seeAllText: words.i18nc("opens the web browser's page of every saved site", "All saved sites")
+        pageCount: savedFavorites.pages
+        page: savedFavorites.page
+        onPageChosen: at => savedFavorites.toPage(at)
         opacity: firstRow.reveal(firstRow.doors)
         onSeeAll: launcher.runAllSaved()
     }

@@ -2311,6 +2311,47 @@ TestCase {
 
     // More than eight shelves go on a next page: a dot shows it, and a short
     // mouse drag along the cards turns to it and back.
+    // An opened shelf with more pills than six rows hold shows a dot for
+    // each page, before Open all as a group, and a dot slides to its page;
+    // Favorites' dots sit in their heading the same way.
+    function test_savedPillPageDots() {
+        fillRecent(2)
+        const many = []
+        for (let i = 0; i < 60; ++i) many.push(savedStub.site("Site number " + i))
+        const shelves = savedStub.shelves.slice()
+        shelves.unshift({title: "Big", folder: true, items: many})
+        savedStub.shelves = shelves
+        savedStub.favorites = many.slice(0, 30)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const favDots = findChild(launcher, "saved-favorites-dots")
+        tryVerify(() => favDots.visible && favDots.count > 1)
+        verify(favDots.x + favDots.width <= findChild(launcher, "saved-favorites-see-all").x + 0.5)
+        const favorites = findChild(launcher, "saved-favorites")
+        compare(favorites.page, 0)
+        favorites.toPage(1)
+        tryCompare(favorites, "page", 1)
+        compare(favDots.current, 1)
+        const box = findChild(launcher, "saved-shelves")
+        const firstRow = findChild(launcher, "first-row")
+        tryVerify(() => firstRow.scrolls)
+        firstRow.contentY = box.y
+        const name = findChild(launcher, "saved-shelf-0-name")
+        tryVerify(() => name && name.visible && name.width > 0)
+        mouseClick(name, name.width / 2, name.height / 2)
+        verify(box.opened)
+        const dots = findChild(launcher, "saved-shelf-dots")
+        const sites = findChild(launcher, "saved-shelf-sites")
+        tryVerify(() => dots.visible && dots.count === sites.pages.length && dots.count > 1)
+        verify(dots.x + dots.width <= findChild(launcher, "saved-shelf-group").x + 0.5)
+        compare(dots.current, 0)
+        dots.chosen(1)
+        tryCompare(sites, "page", 1)
+        compare(dots.current, 1)
+        savedStub.reset()
+    }
+
     function test_savedShelvesPages() {
         // All four sections on, so Search scrolls around the cards.
         fillRecent(4)

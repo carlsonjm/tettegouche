@@ -218,6 +218,7 @@ Item {
         }
     }
     Door {
+        id: groupDoor
         objectName: "saved-shelf-group"
         anchors.right: parent.right
         y: (shelves.headHeight - height) / 2
@@ -226,36 +227,18 @@ Item {
         onChosen: launcher.runSavedGroup(shelves.openedNode.title, shelves.sitesIn(shelves.openedNode))
     }
 
-    // Where the cards have come to, a dot for each page of eight, at the
-    // heading's end; a dot takes the cards to its page.
-    Row {
+    // Where the cards, or an opened shelf's pills, have come to: a dot for
+    // each page at the heading's end, before Open all as a group.
+    PageDots {
+        id: dots
         objectName: "saved-shelf-dots"
-        anchors.right: parent.right
+        launcher: shelves.launcher
+        anchors.right: groupDoor.visible ? groupDoor.left : parent.right
         anchors.rightMargin: 8
         height: shelves.headHeight
-        spacing: 2
-        visible: !shelves.opened && shelves.pages > 1
-        Repeater {
-            model: shelves.pages
-            delegate: Item {
-                id: dot
-                required property int index
-                anchors.verticalCenter: parent.verticalCenter
-                width: 16
-                height: 24
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 6
-                    height: 6
-                    radius: 3
-                    color: shelves.launcher.primaryText
-                    opacity: cardRow.page === dot.index ? 0.9 : 0.3
-                }
-                TapHandler {
-                    onTapped: cardRow.toPage(dot.index)
-                }
-            }
-        }
+        count: shelves.opened ? siteRow.pages.length : shelves.pages
+        current: shelves.opened ? siteRow.page : cardRow.page
+        onChosen: at => shelves.opened ? siteRow.toPage(at) : cardRow.toPage(at)
     }
 
     // The shelves, as cards, eight to a page.
