@@ -27,8 +27,8 @@ ListView {
     readonly property real gap: 12
     // As Recent apps' tiles, the first row sits 12 under the heading.
     readonly property real topGap: 12
-    // A site's picture: 24, the smallest a site supplies, so none is stretched.
-    readonly property real faceSize: 24
+    // A site's mark: 18, so a 32-pixel picture shows at its own pixels on a 1.75 screen.
+    readonly property real faceSize: 18
     readonly property real nameWidth: 200
     signal chosen(var node)
     signal backChosen()

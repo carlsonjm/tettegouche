@@ -140,8 +140,8 @@ Item {
         SavedSiteFace {
             anchors.centerIn: parent
             node: site.node
-            // Every site's mark at 24, as in the pills.
-            width: Math.round(Math.min(24, site.width * 0.7))
+            // Every site's mark at 18, as in the pills.
+            width: Math.round(Math.min(18, site.width * 0.7))
             height: width
         }
         HoverHandler {

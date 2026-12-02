@@ -85,7 +85,7 @@ favorite folder opens in the pills with a pill back out first. A card's name
 opens the shelf in the same room, as pills of its sites and folders, six rows
 to a page, with a way back and "Open all as a group", which opens every site
 in it, its folders' too, as one group in the browser. More than a page holds
-is slid to. Every site's mark is the same size, 24: its picture, which the
+is slid to. Every site's mark is the same size, 18: its picture, which the
 browser saves large so it stays sharp, or, where it saved none or the picture
 will not load, a round tile with the site's first letter in a colour that
 comes from its address, so a site keeps its colour.
