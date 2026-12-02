@@ -98,6 +98,8 @@ add_library(tettegouche-launcher STATIC
     src/ApplicationCatalog.cpp
     src/ApplicationCatalog.h
     src/RecentUse.cpp
+    src/SavedSites.cpp
+    src/SavedSites.h
     src/RecentUse.h
     src/NotesDoor.cpp
     src/NotesDoor.h
@@ -149,7 +151,7 @@ qt_add_executable(tettegouche
 )
 qt_add_resources(tettegouche "tettegouche_qml"
     PREFIX "/"
-    FILES qml/Launcher.qml qml/SearchField.qml qml/ModeRow.qml qml/DotMark.qml qml/RecentRow.qml qml/HelpersRow.qml
+    FILES qml/Launcher.qml qml/SearchField.qml qml/ModeRow.qml qml/DotMark.qml qml/RecentRow.qml qml/SavedFavorites.qml qml/SavedShelves.qml qml/SavedSiteFace.qml qml/HelpersRow.qml
         qml/SearchResults.qml qml/QuickActionRow.qml qml/AppsGrid.qml qml/FilesPane.qml qml/NotesPane.qml qml/PeoplePane.qml qml/ModePill.qml qml/SuiteIcon.qml
         qml/WindowActions.qml qml/FilesWindow.qml
         qml/SheetMenu.qml qml/SheetMenuItem.qml qml/SheetConfirm.qml qml/SearchColors.qml qml/SizePill.qml qml/AskAnswer.qml qml/RaisedKey.qml qml/GrainFill.qml qml/FlatKey.qml qml/AppName.qml
@@ -185,6 +187,7 @@ qt_add_resources(tettegouche "tettegouche_qml"
         assets/icons/lucide/panel-left-close.svg
         assets/icons/lucide/eye.svg
         assets/icons/lucide/list-filter.svg
+        assets/icons/lucide/globe.svg
         assets/icons/lucide/arrow-up-down.svg
         assets/icons/lucide/eye-off.svg
         assets/icons/lucide/folder-open.svg
@@ -356,6 +359,10 @@ if(BUILD_TESTING)
         --config-file=${CMAKE_CURRENT_SOURCE_DIR}/tests/panel-test-bus.conf -- $<TARGET_FILE:launcher-controller-test>)
     set_tests_properties(launcher-controller-test PROPERTIES TIMEOUT 60
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+    qt_add_executable(saved-sites-test tests/SavedSitesTest.cpp src/SavedSites.cpp src/SavedSites.h)
+    target_include_directories(saved-sites-test PRIVATE src)
+    target_link_libraries(saved-sites-test PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME saved-sites-test COMMAND saved-sites-test)
     qt_add_executable(recent-use-test tests/RecentUseTest.cpp src/RecentUse.cpp src/RecentUse.h src/UseRecord.h)
     target_include_directories(recent-use-test PRIVATE src)
     target_link_libraries(recent-use-test PRIVATE KF6::KIOGui KF6::Service Plasma::ActivitiesStats Qt6::DBus Qt6::Test)

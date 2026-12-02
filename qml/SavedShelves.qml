@@ -1,0 +1,431 @@
+/*
+    SPDX-FileCopyrightText: 2026 Jared Carlson
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+import QtQuick
+import org.kde.ki18n
+
+pragma ComponentBehavior: Bound
+
+// The web browser's shelves, under their heading: one row of cards the size
+// of Recent files' cards, as many across, slid along under the finger with
+// dots for where it has come to. Each card holds two rows of its sites, up
+// to eight, each opened by a tap, over its name and how many it holds.
+// Tapping the name opens the shelf in place of the row: its sites and
+// folders in one row, with a way back and a way to open them all together
+// as one stack in the browser.
+Item {
+    id: shelves
+    objectName: "saved-shelves"
+    required property Item launcher
+    required property SearchColors tone
+    required property KI18nContext words
+    // The shelves, as the browser's saved sites give them.
+    property var items: []
+    // Recent files' cards, which these match.
+    property int columns: 4
+    property real cardGap: 12
+    property real cardHeight: 150
+    property real headHeight: 40
+    // A site in an opened shelf, as an application in Recent apps.
+    property real tileWidth: 96
+    property real tileHeight: 116
+    // The shelf and the folders opened, outermost first.
+    property var path: []
+    readonly property bool opened: path.length > 0
+    readonly property var openedNode: opened ? path[path.length - 1] : null
+    readonly property real cardWidth: (width - cardGap * (columns - 1)) / columns
+    readonly property int pages: Math.max(1, Math.ceil(items.length / columns))
+    readonly property real dotsHeight: pages > 1 ? 20 : 0
+    // As tall open as closed, so opening a shelf never moves what is below.
+    implicitHeight: headHeight + cardHeight + dotsHeight
+
+    function open(node) {
+        path = path.concat([node])
+        siteRow.contentX = 0
+    }
+    function back() {
+        path = path.slice(0, path.length - 1)
+        siteRow.contentX = 0
+    }
+    function reset() {
+        path = []
+        cardRow.contentX = 0
+        siteRow.contentX = 0
+    }
+    onItemsChanged: reset()
+    function choose(node) {
+        if (node.folder) open(node)
+        else launcher.runSaved(node.url)
+    }
+    // Every site in a shelf, its folders' too, in its order.
+    function sitesIn(node) {
+        let found = []
+        for (const item of (node.items || [])) {
+            if (item.folder) found = found.concat(sitesIn(item))
+            else found.push(item.url)
+        }
+        return found
+    }
+
+    // A small button laid on the sheet: the way back, or opening them all.
+    component Door: Item {
+        id: door
+        property string text
+        property string glyph
+        signal chosen()
+        height: 32
+        width: doorRow.implicitWidth + 24
+        activeFocusOnTab: visible
+        Accessible.role: Accessible.Button
+        Accessible.name: door.text
+        Accessible.onPressAction: door.chosen()
+        Keys.onReturnPressed: door.chosen()
+        Keys.onEnterPressed: door.chosen()
+        Keys.onSpacePressed: door.chosen()
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: doorTap.pressed ? shelves.tone.doorPressed : doorHover.hovered ? shelves.tone.doorHover : "transparent"
+            border.width: door.activeFocus ? 1.5 : 0
+            border.color: shelves.tone.focusRing
+            Behavior on color { ColorAnimation { duration: shelves.launcher.ms(120) } }
+        }
+        Row {
+            id: doorRow
+            anchors.centerIn: parent
+            spacing: 4
+            SuiteIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: door.glyph.length > 0
+                glyph: door.glyph.length > 0 ? door.glyph : "chevron-left"
+                width: 16
+                height: 16
+                opacity: 0.8
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: door.text.length > 0 && door.glyph.length === 0
+                text: door.text
+                color: shelves.launcher.secondaryText
+                font.pixelSize: 13
+            }
+        }
+        HoverHandler {
+            id: doorHover
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            id: doorTap
+            enabled: !shelves.launcher.guestDragged
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: door.chosen()
+        }
+    }
+
+    // A site on a card: its mark on a small square, opened by a tap.
+    component CardSite: Item {
+        id: site
+        property var node
+        Accessible.role: Accessible.Button
+        Accessible.name: site.node ? site.node.title : ""
+        Rectangle {
+            anchors.fill: parent
+            radius: 10
+            color: siteTap.pressed ? shelves.tone.tilePressed : siteHover.hovered ? shelves.tone.tileHover : shelves.tone.subtle
+            Behavior on color { ColorAnimation { duration: shelves.launcher.ms(120) } }
+        }
+        SavedSiteFace {
+            anchors.centerIn: parent
+            node: site.node
+            width: Math.round(Math.min(20, site.width * 0.46))
+            height: width
+        }
+        HoverHandler {
+            id: siteHover
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            id: siteTap
+            enabled: !shelves.launcher.guestDragged && !shelves.launcher.applicationLaunchPending
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: shelves.choose(site.node)
+        }
+    }
+
+    // The heading: "Shelves", or an opened shelf's way back, name and how
+    // many it holds, with Open all as a stack at its end.
+    Text {
+        objectName: "saved-shelves-title"
+        x: 12
+        height: shelves.headHeight
+        visible: !shelves.opened
+        verticalAlignment: Text.AlignVCenter
+        text: shelves.words.i18n("Shelves")
+        color: shelves.launcher.secondaryText
+        font.pixelSize: 13
+        font.weight: Font.DemiBold
+    }
+    Row {
+        x: 0
+        height: shelves.headHeight
+        spacing: 2
+        visible: shelves.opened
+        Door {
+            objectName: "saved-shelf-back"
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: "chevron-left"
+            text: shelves.words.i18nc("leaves an opened shelf of saved sites", "Back")
+            onChosen: shelves.back()
+        }
+        Text {
+            objectName: "saved-shelf-title"
+            anchors.verticalCenter: parent.verticalCenter
+            text: shelves.openedNode ? shelves.openedNode.title : ""
+            color: shelves.launcher.primaryText
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: 6
+            text: shelves.openedNode ? (shelves.openedNode.items || []).length : ""
+            color: shelves.launcher.secondaryText
+            font.pixelSize: 13
+        }
+    }
+    Door {
+        objectName: "saved-shelf-stack"
+        anchors.right: parent.right
+        y: (shelves.headHeight - height) / 2
+        visible: shelves.opened && shelves.sitesIn(shelves.openedNode).length > 1
+        text: shelves.words.i18nc("opens every site of a shelf together in the browser", "Open all as a stack")
+        onChosen: launcher.runSavedStack(shelves.openedNode.title, shelves.sitesIn(shelves.openedNode))
+    }
+
+    // The shelves, as cards.
+    ListView {
+        id: cardRow
+        objectName: "saved-shelf-cards"
+        y: shelves.headHeight
+        width: parent.width
+        height: shelves.cardHeight
+        visible: !shelves.opened
+        orientation: ListView.Horizontal
+        spacing: shelves.cardGap
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        snapMode: ListView.SnapToItem
+        model: shelves.items
+        readonly property int page: Math.round(contentX / Math.max(1, (shelves.cardWidth + shelves.cardGap) * shelves.columns))
+        delegate: Item {
+            id: card
+            required property var modelData
+            required property int index
+            objectName: "saved-shelf-" + index
+            width: shelves.cardWidth
+            height: shelves.cardHeight
+            readonly property var sites: (modelData.items || []).slice(0, 8)
+            Rectangle {
+                anchors.fill: parent
+                radius: shelves.launcher.paperRadius
+                color: shelves.tone.subtle
+            }
+            // Two rows of four sites over the name, on a tray of their own.
+            Rectangle {
+                x: 6
+                y: 6
+                width: card.width - 12
+                height: card.height - 6 - 40
+                radius: shelves.launcher.paperRadius - 2
+                color: shelves.tone.subtle
+            }
+            Grid {
+                id: siteGrid
+                x: 12
+                y: 12
+                columns: 4
+                spacing: 6
+                readonly property real tile: Math.min((card.width - 24 - 3 * spacing) / 4,
+                                                      (card.height - 12 - 6 - 40 - spacing) / 2)
+                Repeater {
+                    model: card.sites
+                    delegate: CardSite {
+                        required property var modelData
+                        required property int index
+                        objectName: "saved-shelf-" + card.index + "-site-" + index
+                        node: modelData
+                        width: siteGrid.tile
+                        height: siteGrid.tile
+                    }
+                }
+            }
+            // The name and how many it holds, which open the shelf.
+            Item {
+                id: nameRow
+                objectName: "saved-shelf-" + card.index + "-name"
+                x: 0
+                y: card.height - 40
+                width: card.width
+                height: 40
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: card.modelData.title
+                Accessible.onPressAction: shelves.open(card.modelData)
+                Keys.onReturnPressed: shelves.open(card.modelData)
+                Keys.onEnterPressed: shelves.open(card.modelData)
+                Keys.onSpacePressed: shelves.open(card.modelData)
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    radius: shelves.launcher.paperRadius - 2
+                    color: nameTap.pressed ? shelves.tone.tilePressed : nameHover.hovered ? shelves.tone.tileHover : "transparent"
+                    border.width: nameRow.activeFocus ? 1.5 : 0
+                    border.color: shelves.tone.focusRing
+                }
+                Row {
+                    x: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: card.modelData.title
+                        color: shelves.launcher.primaryText
+                        font.pixelSize: 15
+                        elide: Text.ElideRight
+                        width: Math.min(implicitWidth, card.width - 24 - 60)
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: (card.modelData.items || []).length
+                        color: shelves.launcher.secondaryText
+                        font.pixelSize: 13
+                    }
+                    SuiteIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        glyph: "chevron-right"
+                        width: 14
+                        height: 14
+                        opacity: 0.66
+                    }
+                }
+                HoverHandler {
+                    id: nameHover
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    id: nameTap
+                    enabled: !shelves.launcher.guestDragged
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    onTapped: shelves.open(card.modelData)
+                }
+            }
+        }
+    }
+    // Where the row has come to, a dot for each page of four; a dot takes
+    // the row to its page.
+    Row {
+        objectName: "saved-shelf-dots"
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: shelves.headHeight + shelves.cardHeight + 8
+        spacing: 2
+        visible: !shelves.opened && shelves.pages > 1
+        Repeater {
+            model: shelves.pages
+            delegate: Item {
+                id: dot
+                required property int index
+                width: 16
+                height: 12
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: shelves.launcher.primaryText
+                    opacity: cardRow.page === dot.index ? 0.9 : 0.3
+                }
+                TapHandler {
+                    onTapped: cardRow.positionViewAtIndex(dot.index * shelves.columns, ListView.Beginning)
+                }
+            }
+        }
+    }
+
+    // An opened shelf: its sites and folders in one row, each a mark over
+    // its name as Recent apps shows an application.
+    ListView {
+        id: siteRow
+        objectName: "saved-shelf-sites"
+        y: shelves.headHeight
+        width: parent.width
+        height: shelves.tileHeight
+        visible: shelves.opened
+        orientation: ListView.Horizontal
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        snapMode: ListView.SnapToItem
+        model: shelves.openedNode ? (shelves.openedNode.items || []) : []
+        delegate: Item {
+            id: tile
+            required property var modelData
+            required property int index
+            objectName: "saved-shelf-site-" + index
+            width: shelves.tileWidth
+            height: shelves.tileHeight
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: tile.modelData.title
+            Accessible.onPressAction: shelves.choose(tile.modelData)
+            Keys.onReturnPressed: shelves.choose(tile.modelData)
+            Keys.onEnterPressed: shelves.choose(tile.modelData)
+            Keys.onSpacePressed: shelves.choose(tile.modelData)
+            Rectangle {
+                anchors.fill: parent
+                anchors.leftMargin: 2
+                anchors.rightMargin: 2
+                radius: shelves.launcher.paperRadius
+                color: tileTap.pressed ? shelves.tone.tilePressed : tileHover.hovered ? shelves.tone.tileHover : "transparent"
+                border.width: tile.activeFocus ? 1.5 : 0
+                border.color: shelves.tone.focusRing
+            }
+            Rectangle {
+                x: (parent.width - 56) / 2
+                y: 12
+                width: 56
+                height: 56
+                radius: 14
+                color: shelves.tone.subtle
+                SavedSiteFace {
+                    anchors.centerIn: parent
+                    node: tile.modelData
+                    width: 26
+                    height: 26
+                }
+            }
+            AppName {
+                x: 6
+                y: 12 + 56 + 8
+                width: parent.width - 12
+                text: tile.modelData.title
+                color: shelves.launcher.primaryText
+                naturalSize: 13
+            }
+            HoverHandler {
+                id: tileHover
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                id: tileTap
+                enabled: !shelves.launcher.guestDragged && !shelves.launcher.applicationLaunchPending
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: shelves.choose(tile.modelData)
+            }
+        }
+    }
+}

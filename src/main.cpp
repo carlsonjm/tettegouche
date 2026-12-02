@@ -18,6 +18,7 @@
 #include "QuickNote.h"
 #include "QuickSwitches.h"
 #include "RecentUse.h"
+#include "SavedSites.h"
 #include "RunnerIdentity.h"
 #include "TransferActivityBridge.h"
 
@@ -26,6 +27,7 @@
 #include <KLocalizedString>
 #include <KRunner/RunnerManager>
 #include <KService/KService>
+#include <KShell>
 #include <LayerShellQt/Window>
 #include <Plasma/Theme>
 
@@ -207,7 +209,8 @@ QStringList settingsIn(const QStringList &arguments)
                                QStringLiteral("--no-notes"), QStringLiteral("--no-notes-pill"),
                                QStringLiteral("--no-notes-results"),
                                QStringLiteral("--no-helpers-pill"), QStringLiteral("--people-pill"),
-                               QStringLiteral("--no-files-pill"), QStringLiteral("--compact")};
+                               QStringLiteral("--no-files-pill"), QStringLiteral("--compact"),
+                               QStringLiteral("--no-favorites"), QStringLiteral("--no-shelves")};
     QStringList given;
     for (const QString &argument : arguments) {
         if ((settings.contains(argument) || argument.startsWith(QLatin1String("--quick-actions="))
@@ -511,6 +514,34 @@ int main(int argc, char **argv)
         });
     };
     openFrom(&fileBrowser);
+    // The web browser's favorites and shelves, each section unless its
+    // setting is off; with both off the browser's file is never read.
+    const bool savedFavorites = !application.arguments().contains(QStringLiteral("--no-favorites"));
+    const bool savedShelves = !application.arguments().contains(QStringLiteral("--no-shelves"));
+    std::unique_ptr<SavedSites> savedSites;
+    if (savedFavorites || savedShelves) {
+        savedSites = std::make_unique<SavedSites>();
+        savedSites->setOpener([](const QString &applicationId, const QStringList &urls, const QString &stack) {
+            const KService::Ptr browser = KService::serviceByStorageId(applicationId);
+            if (!browser) return false;
+            if (stack.isEmpty()) {
+                // One site, as any address handed to the browser.
+                auto *job = new KIO::ApplicationLauncherJob(browser);
+                job->setUrls({QUrl(urls.constFirst())});
+                job->start();
+                return true;
+            }
+            // Several, as one stack: the browser's own launcher, never a
+            // shell, found on the path or else as its desktop file starts it.
+            QString program = QStandardPaths::findExecutable(QStringLiteral("output-browser-gecko"));
+            if (program.isEmpty()) {
+                const QStringList words = KShell::splitArgs(browser->exec());
+                if (!words.isEmpty()) program = words.constFirst();
+            }
+            if (program.isEmpty()) return false;
+            return QProcess::startDetached(program, QStringList{QStringLiteral("--stack"), stack} + urls);
+        });
+    }
     view.setInitialProperties({
         {QStringLiteral("fileBrowser"), QVariant::fromValue(static_cast<QObject *>(&fileBrowser))},
         {QStringLiteral("launcherController"),
@@ -525,6 +556,10 @@ int main(int argc, char **argv)
         // Which sections the first screen shows, and so how tall it rests.
         {QStringLiteral("recentApps"), recentApps},
         {QStringLiteral("recentFiles"), recentFiles},
+        // The browser's saved sites, where it is installed and either section is on.
+        {QStringLiteral("savedSites"), QVariant::fromValue<QObject *>(savedSites.get())},
+        {QStringLiteral("savedFavorites"), savedFavorites},
+        {QStringLiteral("savedShelves"), savedShelves},
         {QStringLiteral("notesDoor"), QVariant::fromValue<QObject *>(offerNotes ? &notes : nullptr)},
         // The Notes pill can be left off the first screen on its own.
         {QStringLiteral("notesPillShown"),

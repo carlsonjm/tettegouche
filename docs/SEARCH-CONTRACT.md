@@ -64,12 +64,40 @@ each file it opens, and Plasma's privacy setting decides what is kept.
   is on show; the modes stay.
 - Typing hands the room to the results.
 - The widget's settings "Recent apps" and "Recent files" each turn their
-  section on, both by default, and "sectionOrder" sets which comes first.
+  section on, both by default, and "sectionOrder" sets their order.
   Sections that need more than the largest size keep it and scroll; the
   setting "compactWhenFull" rests them at 416 instead. With both off nothing is read; an older
   setting "offerRecent" off counts as both off.
 - A section that is on with nothing to show says so in a line, and keeps its
   room, so Search's size does not depend on what the record holds.
+
+Where Output Browser is installed, its saved sites join the first screen in
+two more sections, by default after Recent apps: Favorites, one row of chips
+with "All saved sites" at the heading's end, and Shelves, one row of cards
+the size of Recent files' cards and as many across, slid along with dots
+for where it has come to. A card holds two rows of up to eight of its
+shelf's sites over its name and how many it holds. A tap on a site, a chip
+or a card's site opens it in the browser and Search goes. A favorite folder
+opens in the chip row with a chip back out first. A card's name opens the
+shelf in place of the row, as one row of its sites and folders, as tall as
+the row of cards was, with a way back and "Open all as a stack", which
+opens every site in it, its folders' too, as one stack in the browser.
+Opened shelves and folders close again whenever Search opens.
+
+- The browser writes them for Search in
+  `$XDG_DATA_HOME/output-browser-gecko/saved-sites.json`: the current
+  Space's favorites and shelves, each site with its address and, where it
+  has one, its small picture; Search shows a globe where it has none. Search
+  reads the file when it starts and again whenever the browser rewrites it,
+  and never writes it. Only addresses a browser opens are offered.
+- Without the file, as on a machine without the browser, and for a section
+  with nothing saved in it, the section does not show and takes no room.
+- A site opens through the browser's desktop file,
+  `output-browser-gecko.desktop`; a stack through its launcher,
+  `output-browser-gecko --stack <name> <address>...`, never a shell.
+- The widget's settings "savedFavorites" and "savedShelves" each turn their
+  section on, both by default; "sectionOrder" places them among the others,
+  and a section it does not name takes its first place.
 
 ### Helpers
 
