@@ -94,7 +94,7 @@ Opened shelves and folders close again whenever Search opens.
   with nothing saved in it, the section does not show and takes no room.
 - A site opens through the browser's desktop file,
   `output-browser-gecko.desktop`; a group through its launcher,
-  `output-browser-gecko --stack <name> <address>...`, never a shell.
+  `output-browser-gecko --group <name> <address>...`, never a shell.
 - The widget's settings "savedFavorites" and "savedShelves" each turn their
   section on, both by default; "sectionOrder" places them among the others,
   and a section it does not name takes its first place.

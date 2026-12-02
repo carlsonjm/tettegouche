@@ -539,7 +539,7 @@ int main(int argc, char **argv)
                 if (!words.isEmpty()) program = words.constFirst();
             }
             if (program.isEmpty()) return false;
-            return QProcess::startDetached(program, QStringList{QStringLiteral("--stack"), group} + urls);
+            return QProcess::startDetached(program, QStringList{QStringLiteral("--group"), group} + urls);
         });
     }
     view.setInitialProperties({
