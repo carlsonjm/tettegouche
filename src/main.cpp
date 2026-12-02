@@ -521,17 +521,17 @@ int main(int argc, char **argv)
     std::unique_ptr<SavedSites> savedSites;
     if (savedFavorites || savedShelves) {
         savedSites = std::make_unique<SavedSites>();
-        savedSites->setOpener([](const QString &applicationId, const QStringList &urls, const QString &stack) {
+        savedSites->setOpener([](const QString &applicationId, const QStringList &urls, const QString &group) {
             const KService::Ptr browser = KService::serviceByStorageId(applicationId);
             if (!browser) return false;
-            if (stack.isEmpty()) {
+            if (group.isEmpty()) {
                 // One site, as any address handed to the browser.
                 auto *job = new KIO::ApplicationLauncherJob(browser);
                 job->setUrls({QUrl(urls.constFirst())});
                 job->start();
                 return true;
             }
-            // Several, as one stack: the browser's own launcher, never a
+            // Several, as one group: the browser's own launcher, never a
             // shell, found on the path or else as its desktop file starts it.
             QString program = QStandardPaths::findExecutable(QStringLiteral("output-browser-gecko"));
             if (program.isEmpty()) {
@@ -539,7 +539,7 @@ int main(int argc, char **argv)
                 if (!words.isEmpty()) program = words.constFirst();
             }
             if (program.isEmpty()) return false;
-            return QProcess::startDetached(program, QStringList{QStringLiteral("--stack"), stack} + urls);
+            return QProcess::startDetached(program, QStringList{QStringLiteral("--stack"), group} + urls);
         });
     }
     view.setInitialProperties({

@@ -1103,7 +1103,7 @@ Item {
     }
 
     // A saved site opened in the web browser, its sites together as a
-    // stack, or the browser's page of every saved site; Search then goes.
+    // group, or the browser's page of every saved site; Search then goes.
     function savedOpened(opened) {
         if (opened && root.launcherController) root.launcherController.finishLaunch()
         return opened
@@ -1111,8 +1111,8 @@ Item {
     function runSaved(url) {
         return savedOpened(!!root.savedSites && root.savedSites.open(url))
     }
-    function runSavedStack(title, urls) {
-        return savedOpened(!!root.savedSites && root.savedSites.openStack(title, urls))
+    function runSavedGroup(title, urls) {
+        return savedOpened(!!root.savedSites && root.savedSites.openGroup(title, urls))
     }
     function runAllSaved() {
         return savedOpened(!!root.savedSites && root.savedSites.openAllSites())

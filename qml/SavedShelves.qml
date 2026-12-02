@@ -14,7 +14,7 @@ pragma ComponentBehavior: Bound
 // to eight, each opened by a tap, over its name and how many it holds.
 // Tapping the name opens the shelf in place of the row: its sites and
 // folders in one row, with a way back and a way to open them all together
-// as one stack in the browser.
+// as one group in the browser.
 Item {
     id: shelves
     objectName: "saved-shelves"
@@ -157,7 +157,7 @@ Item {
     }
 
     // The heading: "Shelves", or an opened shelf's way back, name and how
-    // many it holds, with Open all as a stack at its end.
+    // many it holds, with Open all as a group at its end.
     Text {
         objectName: "saved-shelves-title"
         x: 12
@@ -198,12 +198,12 @@ Item {
         }
     }
     Door {
-        objectName: "saved-shelf-stack"
+        objectName: "saved-shelf-group"
         anchors.right: parent.right
         y: (shelves.headHeight - height) / 2
         visible: shelves.opened && shelves.sitesIn(shelves.openedNode).length > 1
-        text: shelves.words.i18nc("opens every site of a shelf together in the browser", "Open all as a stack")
-        onChosen: launcher.runSavedStack(shelves.openedNode.title, shelves.sitesIn(shelves.openedNode))
+        text: shelves.words.i18nc("opens every site of a shelf together in the browser", "Open all as a group")
+        onChosen: launcher.runSavedGroup(shelves.openedNode.title, shelves.sitesIn(shelves.openedNode))
     }
 
     // The shelves, as cards.

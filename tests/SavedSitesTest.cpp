@@ -84,7 +84,7 @@ private Q_SLOTS:
         QCOMPARE(sites.favorites().size(), 1);
     }
 
-    // A site opens through the browser's desktop file; a stack takes only
+    // A site opens through the browser's desktop file; a group takes only
     // addresses a browser opens, with the shelf's name.
     void opensThroughTheBrowser()
     {
@@ -93,13 +93,13 @@ private Q_SLOTS:
         write(path, "{\"v\":1,\"favorites\":[],\"shelves\":[]}");
         SavedSites sites(path);
         QStringList calls;
-        sites.setOpener([&calls](const QString &application, const QStringList &urls, const QString &stack) {
-            calls << application + QLatin1Char('|') + urls.join(QLatin1Char(' ')) + QLatin1Char('|') + stack;
+        sites.setOpener([&calls](const QString &application, const QStringList &urls, const QString &group) {
+            calls << application + QLatin1Char('|') + urls.join(QLatin1Char(' ')) + QLatin1Char('|') + group;
             return true;
         });
         QVERIFY(sites.open(QStringLiteral("https://kde.org/")));
         QVERIFY(!sites.open(QStringLiteral("javascript:alert(1)")));
-        QVERIFY(sites.openStack(QStringLiteral("Tools"), {QStringLiteral("https://a.example/"), QStringLiteral("data:text/html,x")}));
+        QVERIFY(sites.openGroup(QStringLiteral("Tools"), {QStringLiteral("https://a.example/"), QStringLiteral("data:text/html,x")}));
         QVERIFY(!sites.openAllSites());
         QCOMPARE(calls, (QStringList{QStringLiteral("output-browser-gecko.desktop|https://kde.org/|"),
                                      QStringLiteral("output-browser-gecko.desktop|https://a.example/|Tools")}));

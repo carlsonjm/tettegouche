@@ -80,8 +80,8 @@ shelf's sites over its name and how many it holds. A tap on a site, a chip
 or a card's site opens it in the browser and Search goes. A favorite folder
 opens in the chip row with a chip back out first. A card's name opens the
 shelf in place of the row, as one row of its sites and folders, as tall as
-the row of cards was, with a way back and "Open all as a stack", which
-opens every site in it, its folders' too, as one stack in the browser.
+the row of cards was, with a way back and "Open all as a group", which
+opens every site in it, its folders' too, as one group in the browser.
 Opened shelves and folders close again whenever Search opens.
 
 - The browser writes them for Search in
@@ -93,7 +93,7 @@ Opened shelves and folders close again whenever Search opens.
 - Without the file, as on a machine without the browser, and for a section
   with nothing saved in it, the section does not show and takes no room.
 - A site opens through the browser's desktop file,
-  `output-browser-gecko.desktop`; a stack through its launcher,
+  `output-browser-gecko.desktop`; a group through its launcher,
   `output-browser-gecko --stack <name> <address>...`, never a shell.
 - The widget's settings "savedFavorites" and "savedShelves" each turn their
   section on, both by default; "sectionOrder" places them among the others,

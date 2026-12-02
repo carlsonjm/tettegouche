@@ -137,13 +137,13 @@ bool SavedSites::open(const QString &url)
     return m_opener(m_applicationId.isEmpty() ? FallbackApplication : m_applicationId, {url}, QString());
 }
 
-bool SavedSites::openStack(const QString &title, const QStringList &urls)
+bool SavedSites::openGroup(const QString &title, const QStringList &urls)
 {
     QStringList kept;
     for (const QString &url : urls) if (openable(url)) kept.append(url);
     if (!m_opener || kept.isEmpty()) return false;
     return m_opener(m_applicationId.isEmpty() ? FallbackApplication : m_applicationId, kept,
-                    title.isEmpty() ? QStringLiteral("Stack") : title);
+                    title.isEmpty() ? QStringLiteral("Group") : title);
 }
 
 bool SavedSites::openAllSites()

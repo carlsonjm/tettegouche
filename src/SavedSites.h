@@ -54,14 +54,14 @@ public:
 
     // Opens a saved site in the browser.
     Q_INVOKABLE bool open(const QString &url);
-    // Opens a shelf's sites together, as one stack in the browser.
-    Q_INVOKABLE bool openStack(const QString &title, const QStringList &urls);
+    // Opens a shelf's sites together, as one group in the browser.
+    Q_INVOKABLE bool openGroup(const QString &title, const QStringList &urls);
     // Opens the browser's page of every saved site.
     Q_INVOKABLE bool openAllSites();
 
-    // How a site or a stack is opened: by the browser's desktop id with the
-    // addresses, and for a stack its name. Set by Search; a test records.
-    void setOpener(std::function<bool(const QString &applicationId, const QStringList &urls, const QString &stack)> opener)
+    // How a site or a group is opened: by the browser's desktop id with the
+    // addresses, and for a group its name. Set by Search; a test records.
+    void setOpener(std::function<bool(const QString &applicationId, const QStringList &urls, const QString &group)> opener)
     {
         m_opener = std::move(opener);
     }

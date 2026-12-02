@@ -627,14 +627,14 @@ TestCase {
         property var favorites: []
         property var shelves: []
         property var opened: []
-        property var stacks: []
+        property var groups: []
         property int allOpened: 0
         function site(name) { return {title: name, url: "https://" + name.toLowerCase() + ".example/", icon: "", folder: false} }
         function reset() {
             available = true
             allSitesOffered = true
             opened = []
-            stacks = []
+            groups = []
             allOpened = 0
             favorites = [site("YouTube"), site("Wikipedia"),
                          {title: "News", folder: true, items: [site("Herald"), site("Gazette")]}]
@@ -648,7 +648,7 @@ TestCase {
                        {title: "Fifth", folder: true, items: [site("Last")]}]
         }
         function open(url) { opened = opened.concat([url]); return true }
-        function openStack(title, urls) { stacks = stacks.concat([{title: title, urls: urls}]); return true }
+        function openGroup(title, urls) { groups = groups.concat([{title: title, urls: urls}]); return true }
         function openAllSites() { allOpened++; return true }
     }
     // Stand-ins for a dark and a light colour scheme, so the colours do not
@@ -2181,7 +2181,7 @@ TestCase {
     }
 
     // A site on a shelf's card opens from Search's first screen; the name
-    // opens the shelf as one row, with a way back and Open all as a stack.
+    // opens the shelf as one row, with a way back and Open all as a group.
     function test_savedShelvesOpen() {
         fillRecent(2)
         launcher.savedSites = savedStub
@@ -2203,14 +2203,14 @@ TestCase {
         compare(shelves.height, 40 + 150 + 20)
         const sites = findChild(launcher, "saved-shelf-sites")
         tryVerify(() => sites.visible && sites.count === 13)
-        const stack = findChild(launcher, "saved-shelf-stack")
-        verify(stack.visible)
-        mouseClick(stack, stack.width / 2, stack.height / 2)
-        compare(savedStub.stacks.length, 1)
-        compare(savedStub.stacks[0].title, "Code Tools")
-        // Its folder's sites go into the stack too, in order.
-        compare(savedStub.stacks[0].urls.length, 13)
-        compare(savedStub.stacks[0].urls[12], "https://deep.example/")
+        const group = findChild(launcher, "saved-shelf-group")
+        verify(group.visible)
+        mouseClick(group, group.width / 2, group.height / 2)
+        compare(savedStub.groups.length, 1)
+        compare(savedStub.groups[0].title, "Code Tools")
+        // Its folder's sites go into the group too, in order.
+        compare(savedStub.groups[0].urls.length, 13)
+        compare(savedStub.groups[0].urls[12], "https://deep.example/")
         // A folder in the shelf opens in its place; back leaves it, then the shelf.
         sites.positionViewAtEnd()
         const more = findChild(launcher, "saved-shelf-site-12")
