@@ -72,16 +72,22 @@ each file it opens, and Plasma's privacy setting decides what is kept.
   room, so Search's size does not depend on what the record holds.
 
 Where Output Browser is installed, its saved sites join the first screen in
-two more sections, by default after Recent apps: Favorites, one row of chips
-with "All saved sites" at the heading's end, and Shelves, one row of cards
-the size of Recent files' cards and as many across, slid along with dots
-for where it has come to. A card holds two rows of up to eight of its
-shelf's sites over its name and how many it holds. A tap on a site, a chip
-or a card's site opens it in the browser and Search goes. A favorite folder
-opens in the chip row with a chip back out first. A card's name opens the
-shelf in place of the row, as one row of its sites and folders, as tall as
-the row of cards was, with a way back and "Open all as a group", which
-opens every site in it, its folders' too, as one group in the browser.
+two more sections, by default after Recent apps, each in the room of one of
+the first two so that any two sections fill Search's largest size as Recent
+apps and Recent files do. Favorites take Recent apps' room: two rows of
+pills, each a site's picture and its name, with "All saved sites" at the
+heading's end. Shelves take Recent files' room: two rows of cards the size
+of Recent files' cards and as many across, eight to a page, with dots at the
+heading's end for the page it has come to. A card holds two rows of up to
+eight of its shelf's sites over its name and how many it holds. A tap on a
+site, a pill or a card's site opens it in the browser and Search goes. A
+favorite folder opens in the pills with a pill back out first. A card's name
+opens the shelf in the same room, as pills of its sites and folders, six rows
+to a page, with a way back and "Open all as a group", which opens every site
+in it, its folders' too, as one group in the browser. More than a page holds
+is slid to. A site's picture shows at 24, the smallest a site supplies, and
+is never drawn past its own pixels, so none is blurred: a smaller one shows
+at its own size.
 Opened shelves and folders close again whenever Search opens.
 
 - The browser writes them for Search in

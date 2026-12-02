@@ -300,7 +300,6 @@ Flickable {
     // The files' cards, two rows of them, when the files rest
     // alone; with the applications above, they share what is left.
     readonly property real cardHeight: 150
-    readonly property real chipHeight: 40
     readonly property int offered: launcher.recentUse ? launcher.recentUse.count : 0
     readonly property int appsOffered: launcher.recentUse
         ? Math.max(0, Math.min(offered, launcher.recentUse.applicationCount || 0)) : 0
@@ -312,7 +311,9 @@ Flickable {
     readonly property int fileColumns: Math.max(2, Math.min(4, Math.floor((width + cardGap) / (136 + cardGap))))
     readonly property real fileWidth: (width - cardGap * (fileColumns - 1)) / fileColumns
     readonly property real appsReach: appsShown ? headHeight + appHeight : 0
-    readonly property real favoritesReach: headHeight + chipHeight
+    // Favorites take Recent apps' room and Shelves Recent files', so any
+    // two of them fill Search's largest size as the first two do.
+    readonly property real favoritesReach: headHeight + appHeight
     readonly property real shelvesReach: shelvesShown ? savedShelves.implicitHeight : 0
     readonly property real filesReach: headHeight + 2 * cardHeight + cardGap
     // The sections in the order Settings gives them; one it does not name
@@ -575,6 +576,7 @@ Flickable {
         x: 0
         y: firstRow.favoritesY + firstRow.headHeight
         width: parent.width
+        height: firstRow.appHeight
         items: firstRow.savedSites ? (firstRow.savedSites.favorites || []) : []
         opacity: firstRow.reveal(firstRow.doors)
     }
@@ -593,8 +595,6 @@ Flickable {
         cardGap: firstRow.cardGap
         cardHeight: firstRow.cardHeight
         headHeight: firstRow.headHeight
-        tileWidth: firstRow.appWidth
-        tileHeight: firstRow.appHeight
         opacity: firstRow.reveal(firstRow.doors)
     }
     // What goes on below fades at the sheet's foot.

@@ -8,11 +8,11 @@ import org.kde.ki18n
 
 pragma ComponentBehavior: Bound
 
-// The web browser's favorites, as one row of chips under their heading:
-// each a site's mark and its name, opened in the browser by a tap. A
-// folder's chip opens the folder in the row, with a chip back out first.
-// More than the row holds slides along under the finger.
-Flickable {
+// The web browser's favorites, in Recent apps' room under their heading: two
+// rows of pills, each a site's picture and its name, opened in the browser
+// by a tap. A folder's pill opens the folder in the rows, with a pill back
+// out first. More than two rows hold go on a next page, slid to.
+Item {
     id: favorites
     objectName: "saved-favorites"
     required property Item launcher
@@ -23,119 +23,36 @@ Flickable {
     // The folders opened, outermost first.
     property var path: []
     readonly property var shown: path.length > 0 ? (path[path.length - 1].items || []) : items
-    readonly property real chipHeight: 40
     function back() {
         path = path.slice(0, path.length - 1)
-        contentX = 0
+        pills.restart()
     }
     function choose(node) {
         if (node.folder) {
             path = path.concat([node])
-            contentX = 0
+            pills.restart()
             return
         }
         launcher.runSaved(node.url)
     }
-    // Every time Search opens, the row starts from the favorites themselves.
+    // Every time Search opens, the rows start from the favorites themselves.
     function reset() {
         path = []
-        contentX = 0
+        pills.restart()
     }
     onItemsChanged: reset()
 
-    height: chipHeight
-    contentWidth: chips.width
-    contentHeight: height
-    flickableDirection: Flickable.HorizontalFlick
-    boundsBehavior: Flickable.StopAtBounds
-    interactive: contentWidth > width
-    clip: true
-
-    component Chip: Item {
-        id: chip
-        property string title
-        property var node: null
-        property bool backward: false
-        signal chosen()
-        height: favorites.chipHeight
-        width: chipRow.implicitWidth + 32
-        activeFocusOnTab: visible
-        Accessible.role: Accessible.Button
-        Accessible.name: chip.title
-        Accessible.onPressAction: chip.chosen()
-        Keys.onReturnPressed: chip.chosen()
-        Keys.onEnterPressed: chip.chosen()
-        Keys.onSpacePressed: chip.chosen()
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            color: chipTap.pressed ? favorites.tone.tilePressed
-                : chipHover.hovered ? favorites.tone.tileHover : favorites.tone.subtle
-            border.width: chip.activeFocus ? 1.5 : 0
-            border.color: favorites.tone.focusRing
-            Behavior on color { ColorAnimation { duration: favorites.launcher.ms(120) } }
-        }
-        Row {
-            id: chipRow
-            anchors.centerIn: parent
-            spacing: 10
-            SuiteIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: chip.backward
-                glyph: "chevron-left"
-                width: 16
-                height: 16
-                opacity: 0.8
-            }
-            SavedSiteFace {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !chip.backward
-                node: chip.node
-                width: 18
-                height: 18
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: chip.title
-                color: favorites.launcher.primaryText
-                font.pixelSize: 15
-                elide: Text.ElideRight
-                width: Math.min(implicitWidth, 200)
-            }
-        }
-        HoverHandler {
-            id: chipHover
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-            cursorShape: Qt.PointingHandCursor
-        }
-        TapHandler {
-            id: chipTap
-            enabled: !favorites.launcher.guestDragged && !favorites.launcher.applicationLaunchPending
-            gesturePolicy: TapHandler.ReleaseWithinBounds
-            onTapped: chip.chosen()
-        }
-    }
-
-    Row {
-        id: chips
-        spacing: 12
-        Chip {
-            objectName: "saved-favorites-back"
-            visible: favorites.path.length > 0
-            backward: true
-            title: favorites.path.length > 0 ? favorites.path[favorites.path.length - 1].title : ""
-            onChosen: favorites.back()
-        }
-        Repeater {
-            model: favorites.shown
-            delegate: Chip {
-                required property var modelData
-                required property int index
-                objectName: "saved-favorite-" + index
-                node: modelData
-                title: modelData.title
-                onChosen: favorites.choose(modelData)
-            }
-        }
+    SavedPills {
+        id: pills
+        anchors.fill: parent
+        launcher: favorites.launcher
+        tone: favorites.tone
+        rows: 2
+        items: favorites.shown
+        backTitle: favorites.path.length > 0 ? favorites.path[favorites.path.length - 1].title : ""
+        backName: "saved-favorites-back"
+        namePrefix: "saved-favorite-"
+        onChosen: node => favorites.choose(node)
+        onBackChosen: favorites.back()
     }
 }

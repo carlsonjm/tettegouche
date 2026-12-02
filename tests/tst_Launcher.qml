@@ -2091,10 +2091,11 @@ TestCase {
         verify(favoritesHead.visible && shelves.visible)
         // Recent apps, then Favorites, then Shelves, a section apart.
         compare(favoritesHead.y, 40 + 116 + 24)
-        compare(shelves.y, favoritesHead.y + 40 + 40 + 24)
-        // Five shelves: four across, a dot for each page of them.
-        verify(findChild(launcher, "saved-shelf-dots").visible)
-        compare(shelves.height, 40 + 150 + 20)
+        // Favorites in Recent apps' room, Shelves in Recent files'.
+        compare(shelves.y, favoritesHead.y + 40 + 116 + 24)
+        compare(shelves.height, 40 + 150 + 12 + 150)
+        // Five shelves fit one page of eight: no dots.
+        verify(!findChild(launcher, "saved-shelf-dots").visible)
         // Each off by its setting.
         launcher.savedFavorites = false
         tryCompare(row, "sections", 2)
@@ -2140,6 +2141,30 @@ TestCase {
         controller.guestMode = false
     }
 
+    // A site's picture shows at 24 and is never drawn past its own pixels:
+    // a smaller one keeps its own size rather than blurring.
+    Component {
+        id: faceMaker
+        App.SavedSiteFace {
+            width: 24
+            height: 24
+        }
+    }
+    function test_savedSiteFaceNeverStretched() {
+        const small = faceMaker.createObject(launcher, {node: {title: "Small", url: "https://s.example/", folder: false,
+            icon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHUlEQVR4nGM8oaHxn4ECwESJ5lEDRg0YNWAwGQAAvWwCN0+Ngt8AAAAASUVORK5CYII="}})
+        const large = faceMaker.createObject(launcher, {node: {title: "Large", url: "https://l.example/", folder: false,
+            icon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAmElEQVR4nO3QURUAEADAQKTRP4VWxLgPuwR7m2fvOz62dIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAdoDmT4Cl/N/gvEAAAAASUVORK5CYII="}})
+        const smallPicture = small.children[0]
+        const largePicture = large.children[0]
+        tryCompare(smallPicture, "status", Image.Ready)
+        tryCompare(largePicture, "status", Image.Ready)
+        compare(smallPicture.width, 16 / Screen.devicePixelRatio)
+        compare(largePicture.width, 24)
+        small.destroy()
+        large.destroy()
+    }
+
     // A favorite opens its site in the browser and Search goes; a folder
     // opens in the row, with a way back; All saved sites opens the browser's page.
     function test_savedFavoritesOpen() {
@@ -2161,7 +2186,7 @@ TestCase {
         tryVerify(() => findChild(launcher, "saved-favorites-back").visible)
         tryVerify(() => {
             const chip = findChild(launcher, "saved-favorite-0")
-            return chip && chip.title === "Herald" && chip.width > 0
+            return chip && chip.modelData.title === "Herald" && chip.width > 0
         })
         const herald = findChild(launcher, "saved-favorite-0")
         // Laid out after the way back.
@@ -2181,13 +2206,17 @@ TestCase {
     }
 
     // A site on a shelf's card opens from Search's first screen; the name
-    // opens the shelf as one row, with a way back and Open all as a group.
+    // opens the shelf as pills, with a way back and Open all as a group.
     function test_savedShelvesOpen() {
         fillRecent(2)
         launcher.savedSites = savedStub
         controller.opened()
         waitForOpen()
         const shelves = findChild(launcher, "saved-shelves")
+        // Under Recent apps and Favorites, the shelves are scrolled to.
+        const firstRow = findChild(launcher, "first-row")
+        tryVerify(() => firstRow.scrolls)
+        firstRow.contentY = shelves.y
         const first = findChild(launcher, "saved-shelf-0-site-0")
         tryVerify(() => first && first.visible && first.width > 0)
         // Two rows of up to eight sites on a card.
@@ -2200,9 +2229,13 @@ TestCase {
         verify(shelves.opened)
         compare(findChild(launcher, "saved-shelf-title").text, "Code Tools")
         // As tall open as closed.
-        compare(shelves.height, 40 + 150 + 20)
+        compare(shelves.height, 40 + 150 + 12 + 150)
         const sites = findChild(launcher, "saved-shelf-sites")
-        tryVerify(() => sites.visible && sites.count === 13)
+        tryVerify(() => sites.visible && findChild(launcher, "saved-shelf-site-12") !== null)
+        // Its sites as pills, in rows under the heading.
+        const mdn = findChild(launcher, "saved-shelf-site-0")
+        compare(mdn.height, 40)
+        compare(mdn.y, 12)
         const group = findChild(launcher, "saved-shelf-group")
         verify(group.visible)
         mouseClick(group, group.width / 2, group.height / 2)
