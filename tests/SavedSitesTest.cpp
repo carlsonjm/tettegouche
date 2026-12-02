@@ -40,11 +40,11 @@ private Q_SLOTS:
         QVERIFY(picture.open(QIODevice::WriteOnly));
         picture.write("png");
         picture.close();
-        write(path, QStringLiteral(R"({"v":1,"all":"file:///kit/start.html",
+        write(path, QStringLiteral(R"json({"v":1,"all":"file:///kit/start.html",
             "favorites":[{"t":"YouTube","u":"https://youtube.com/","i":"%1"},
                          {"t":"Bad","u":"javascript:alert(1)"},
                          {"t":"News","k":[{"t":"Herald","u":"https://herald.example/","i":"/gone.png"}]}],
-            "shelves":[{"t":"Code Tools","k":[{"t":"MDN","u":"https://developer.mozilla.org/"}]}]})").arg(icon).toUtf8());
+            "shelves":[{"t":"Code Tools","k":[{"t":"MDN","u":"https://developer.mozilla.org/"}]}]})json").arg(icon).toUtf8());
         SavedSites sites(path);
         QVERIFY(sites.available());
         QVERIFY(sites.allSitesOffered());
