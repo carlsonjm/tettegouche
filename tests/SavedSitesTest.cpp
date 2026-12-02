@@ -72,12 +72,12 @@ private Q_SLOTS:
         SavedSites sites(path);
         QVERIFY(!sites.available());
         QSignalSpy changed(&sites, &SavedSites::changed);
-        write(path, R"({"v":1,"favorites":[{"t":"KDE","u":"https://kde.org/"}],"shelves":[]})");
+        write(path, "{\"v\":1,\"favorites\":[{\"t\":\"KDE\",\"u\":\"https://kde.org/\"}],\"shelves\":[]}");
         QTRY_VERIFY_WITH_TIMEOUT(sites.available(), 5000);
         QCOMPARE(sites.favorites().size(), 1);
         QFile half(path);
         QVERIFY(half.open(QIODevice::WriteOnly));
-        half.write(R"({"v":1,"favorites":[)");
+        half.write("{\"v\":1,\"favorites\":[");
         half.close();
         sites.reload();
         QVERIFY(sites.available());
@@ -90,7 +90,7 @@ private Q_SLOTS:
     {
         QTemporaryDir folder;
         const QString path = folder.filePath(QStringLiteral("saved-sites.json"));
-        write(path, R"({"v":1,"favorites":[],"shelves":[]})");
+        write(path, "{\"v\":1,\"favorites\":[],\"shelves\":[]}");
         SavedSites sites(path);
         QStringList calls;
         sites.setOpener([&calls](const QString &application, const QStringList &urls, const QString &stack) {
