@@ -23,6 +23,7 @@
 #include "TransferActivityBridge.h"
 
 #include <KIO/ApplicationLauncherJob>
+#include <KIO/CommandLauncherJob>
 #include <KIO/OpenUrlJob>
 #include <KLocalizedString>
 #include <KRunner/RunnerManager>
@@ -539,7 +540,12 @@ int main(int argc, char **argv)
                 if (!words.isEmpty()) program = words.constFirst();
             }
             if (program.isEmpty()) return false;
-            return QProcess::startDetached(program, QStringList{QStringLiteral("--group"), group} + urls);
+            // Launched as a job, the browser carries Search's activation
+            // token, so it comes forward with the group.
+            auto *job = new KIO::CommandLauncherJob(program, QStringList{QStringLiteral("--group"), group} + urls);
+            job->setDesktopName(browser->desktopEntryName());
+            job->start();
+            return true;
         });
     }
     view.setInitialProperties({
