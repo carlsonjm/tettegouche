@@ -370,9 +370,16 @@ Flickable {
     readonly property real favoritesY: places.favorites || 0
     readonly property real shelvesY: places.shelves || 0
     // More than Search's Medium holds scrolls, the files keeping their two
-    // full rows; only an older Kadunce's fixed guest place still fits them in.
+    // full rows. Only an older Kadunce's fixed guest place still fits them
+    // in, a row of files at the least; where even that is too little for
+    // everything else, it scrolls too, so no section is lost.
+    readonly property bool fixedPlace: !!launcher.launcherController
+        && launcher.launcherController.guestMode && !launcher.launcherController.guestSizesItself
+    readonly property bool fitsFixed: filesShown
+        ? height - (naturalHeight - filesReach) - headHeight >= 96
+        : naturalHeight <= height + 0.5
     readonly property bool scrolls: !!launcher.launcherController
-        && (launcher.launcherController.guestSizesItself || !launcher.launcherController.guestMode)
+        && (!fixedPlace || !fitsFixed)
         && naturalHeight > height + 0.5
     contentWidth: width
     contentHeight: scrolls ? naturalHeight : height

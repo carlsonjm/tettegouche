@@ -2122,6 +2122,24 @@ TestCase {
         compare(row.order.join(","), "apps,favorites,shelves,files")
     }
 
+    // Recent files keep their two rows under Favorites and Shelves, floating
+    // and in Spread alike.
+    function test_savedSitesKeepFiles() {
+        fillRecent(8)
+        launcher.savedSites = savedStub
+        for (const guest of [false, true]) {
+            controller.guestMode = guest
+            controller.opened()
+            waitForOpen()
+            const row = findChild(launcher, "first-row")
+            tryCompare(row, "sections", 4)
+            const files = findChild(launcher, "recent-files")
+            verify(files.visible)
+            compare(row.fileRows, 2)
+        }
+        controller.guestMode = false
+    }
+
     // A favorite opens its site in the browser and Search goes; a folder
     // opens in the row, with a way back; All saved sites opens the browser's page.
     function test_savedFavoritesOpen() {
