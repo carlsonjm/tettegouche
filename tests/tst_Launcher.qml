@@ -2330,7 +2330,8 @@ TestCase {
         verify(favDots.x + favDots.width <= findChild(launcher, "saved-favorites-see-all").x + 0.5)
         const favorites = findChild(launcher, "saved-favorites")
         compare(favorites.page, 0)
-        favorites.toPage(1)
+        const favSecond = favDots.children[1]
+        mouseClick(favSecond, favSecond.width / 2, favSecond.height / 2)
         tryCompare(favorites, "page", 1)
         compare(favDots.current, 1)
         const box = findChild(launcher, "saved-shelves")
@@ -2346,7 +2347,11 @@ TestCase {
         tryVerify(() => dots.visible && dots.count === sites.pages.length && dots.count > 1)
         verify(dots.x + dots.width <= findChild(launcher, "saved-shelf-group").x + 0.5)
         compare(dots.current, 0)
-        dots.chosen(1)
+        // Laid out apart, though made while hidden, and the second clicked
+        // as a hand on a mouse would.
+        compare(dots.children[1].x, dots.children[0].x + dots.slot)
+        const second = dots.children[1]
+        mouseClick(second, second.width / 2, second.height / 2)
         tryCompare(sites, "page", 1)
         compare(dots.current, 1)
         savedStub.reset()
