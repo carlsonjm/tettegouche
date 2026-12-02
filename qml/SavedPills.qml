@@ -65,13 +65,14 @@ ListView {
         easing.type: Easing.OutCubic
     }
 
-    TextMetrics {
+    // Measured without setting anything, so the pages' binding reads no
+    // state it changes.
+    FontMetrics {
         id: metrics
         font.pixelSize: 15
     }
     function pillWidth(title, back) {
-        metrics.text = title || ""
-        return 16 + (back ? 16 : faceSize) + 10 + Math.min(Math.ceil(metrics.advanceWidth), nameWidth) + 16
+        return 16 + (back ? 16 : faceSize) + 10 + Math.min(Math.ceil(metrics.advanceWidth(title || "")), nameWidth) + 16
     }
     // The pills, page by page, each with its place: filled along a row and
     // then the next, a page once the rows are full.
