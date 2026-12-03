@@ -12,7 +12,8 @@ pragma ComponentBehavior: Bound
 
 // Before anything is typed, under the field: the applications and
 // the files used lately, each in a labelled section of its own,
-// eight of each, and none pinned, open or hidden. Each section has
+// eight of each, and none pinned, open or hidden; and where Output
+// Browser is installed, its favorites and its shelves. Each section has
 // its setting, and what is on sets how tall Search rests: the
 // field alone, or Medium with either section on. Taller than Medium, they
 // scroll inside it, fading at its foot.
@@ -214,8 +215,23 @@ Flickable {
         property string title
         property string prefix
         property bool seeAllShown: true
+        property string seeAllText: words.i18n("See all")
+        // Where the row under it is slid by pages, a dot for each before See all.
+        property int pageCount: 0
+        property int page: 0
         signal seeAll()
+        signal pageChosen(int at)
         height: 40
+        PageDots {
+            objectName: head.prefix + "-dots"
+            launcher: firstRow.launcher
+            anchors.right: seeAllPlace.visible ? seeAllPlace.left : parent.right
+            anchors.rightMargin: seeAllPlace.visible ? 0 : 8
+            height: 40
+            count: head.pageCount
+            current: head.page
+            onChosen: at => head.pageChosen(at)
+        }
         Text {
             x: 12
             anchors.verticalCenter: parent.verticalCenter
@@ -225,6 +241,7 @@ Flickable {
             font.weight: Font.DemiBold
         }
         Item {
+            id: seeAllPlace
             objectName: head.prefix + "-see-all"
             anchors.right: parent.right
             width: seeAllRow.implicitWidth + 24
@@ -253,7 +270,7 @@ Flickable {
                 spacing: 4
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: words.i18n("See all")
+                    text: head.seeAllText
                     color: launcher.secondaryText
                     font.pixelSize: 13
                 }
@@ -281,7 +298,14 @@ Flickable {
 
     readonly property bool appsShown: launcher.recentApps && !!launcher.recentUse
     readonly property bool filesShown: launcher.recentFiles && !!launcher.recentUse
+    // The web browser's favorites and shelves, where it has saved any.
+    readonly property var savedSites: launcher.savedSites
+    readonly property bool favoritesShown: launcher.savedFavorites && !!savedSites && savedSites.available
+        && (savedSites.favorites || []).length > 0
+    readonly property bool shelvesShown: launcher.savedShelves && !!savedSites && savedSites.available
+        && (savedSites.shelves || []).length > 0
     readonly property int sections: (appsShown ? 1 : 0) + (filesShown ? 1 : 0)
+        + (favoritesShown ? 1 : 0) + (shelvesShown ? 1 : 0)
     // The Visual sheet's steps: a section apart by the surface's
     // 24, cards by the standard 12.
     readonly property real gap: 24
@@ -302,24 +326,76 @@ Flickable {
     readonly property int fileColumns: Math.max(2, Math.min(4, Math.floor((width + cardGap) / (136 + cardGap))))
     readonly property real fileWidth: (width - cardGap * (fileColumns - 1)) / fileColumns
     readonly property real appsReach: appsShown ? headHeight + appHeight : 0
-    // How tall its sections are at rest, which sizes the sheet.
-    readonly property real naturalHeight: (appsShown ? appsReach : 0)
-        + (sections === 2 ? gap : 0)
-        + (filesShown ? headHeight + 2 * cardHeight + cardGap : 0)
-    // Recent files above Recent apps where Settings puts them first.
-    readonly property bool filesFirst: {
-        const order = launcher.sectionOrder || []
-        return order.indexOf("files") >= 0 && (order.indexOf("apps") < 0 || order.indexOf("files") < order.indexOf("apps"))
+    // Favorites take Recent apps' room and Shelves Recent files', so any
+    // two of them fill Search's largest size as the first two do.
+    readonly property real favoritesReach: headHeight + appHeight
+    readonly property real shelvesReach: shelvesShown ? savedShelves.implicitHeight : 0
+    readonly property real filesReach: headHeight + 2 * cardHeight + cardGap
+    // The sections in the order Settings gives them; one it does not name
+    // takes its first place: Recent apps, Favorites, Shelves, Recent files.
+    readonly property var order: {
+        const first = ["apps", "favorites", "shelves", "files"]
+        const given = (launcher.sectionOrder || []).filter((id, at, all) => first.indexOf(id) >= 0 && all.indexOf(id) === at)
+        for (let at = 0; at < first.length; ++at) {
+            const id = first[at]
+            if (given.indexOf(id) >= 0) continue
+            // After every one that comes before it in the first order,
+            // wherever Settings has put them.
+            let before = -1
+            for (const earlier of first.slice(0, at)) before = Math.max(before, given.indexOf(earlier))
+            given.splice(before + 1, 0, id)
+        }
+        return given
     }
-    readonly property real filesY: filesFirst ? 0 : appsShown ? appsReach + gap : 0
-    // Where the applications start: at the top, or under the files' rows
-    // as they are laid out.
-    readonly property real appsY: filesFirst && filesShown
-        ? headHeight + fileRows * fileHeight + Math.max(0, fileRows - 1) * cardGap + gap : 0
+    function shown(id) {
+        return id === "apps" ? appsShown : id === "favorites" ? favoritesShown
+            : id === "shelves" ? shelvesShown : id === "files" ? filesShown : false
+    }
+    function reachOf(id, filesHeight) {
+        return id === "apps" ? appsReach : id === "favorites" ? favoritesReach
+            : id === "shelves" ? shelvesReach : filesHeight
+    }
+    // How tall its sections are at rest, which sizes the sheet.
+    readonly property real naturalHeight: {
+        let total = 0, count = 0
+        for (const id of order) {
+            if (!shown(id)) continue
+            total += reachOf(id, filesReach) + (count > 0 ? gap : 0)
+            ++count
+        }
+        return total
+    }
+    // Where each section starts, the files as they are laid out.
+    readonly property var places: {
+        const found = {}
+        const filesHeight = headHeight + fileRows * fileHeight + Math.max(0, fileRows - 1) * cardGap
+        let y = 0, count = 0
+        for (const id of order) {
+            if (!shown(id)) continue
+            if (count > 0) y += gap
+            found[id] = y
+            y += reachOf(id, filesHeight)
+            ++count
+        }
+        return found
+    }
+    // Recent files above Recent apps where Settings puts them first.
+    readonly property bool filesFirst: order.indexOf("files") < order.indexOf("apps")
+    readonly property real filesY: places.files || 0
+    readonly property real appsY: places.apps || 0
+    readonly property real favoritesY: places.favorites || 0
+    readonly property real shelvesY: places.shelves || 0
     // More than Search's Medium holds scrolls, the files keeping their two
-    // full rows; only an older Kadunce's fixed guest place still fits them in.
+    // full rows. Only an older Kadunce's fixed guest place still fits them
+    // in, a row of files at the least; where even that is too little for
+    // everything else, it scrolls too, so no section is lost.
+    readonly property bool fixedPlace: !!launcher.launcherController
+        && launcher.launcherController.guestMode && !launcher.launcherController.guestSizesItself
+    readonly property bool fitsFixed: filesShown
+        ? height - (naturalHeight - filesReach) - headHeight >= 96
+        : naturalHeight <= height + 0.5
     readonly property bool scrolls: !!launcher.launcherController
-        && (launcher.launcherController.guestSizesItself || !launcher.launcherController.guestMode)
+        && (!fixedPlace || !fitsFixed)
         && naturalHeight > height + 0.5
     contentWidth: width
     contentHeight: scrolls ? naturalHeight : height
@@ -327,7 +403,8 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     interactive: scrolls
     clip: scrolls
-    readonly property real filesRoom: Math.max(0, contentHeight - (appsShown ? appsReach + gap : 0) - headHeight)
+    // What the files have once every other section has its room.
+    readonly property real filesRoom: Math.max(0, contentHeight - (naturalHeight - (filesShown ? filesReach : 0)) - headHeight)
     readonly property int fileRows: filesRoom >= 2 * 96 + cardGap ? 2 : filesRoom >= 96 ? 1 : 0
     readonly property real fileHeight: fileRows > 0
         ? Math.min(176, (filesRoom - cardGap * (fileRows - 1)) / fileRows) : 0
@@ -367,6 +444,9 @@ Flickable {
     // Where Search opens, the row is there from the first frame.
     function settle() {
         contentY = 0
+        // Opened shelves and folders close again each time Search opens.
+        savedFavorites.reset()
+        savedShelves.reset()
         leaving.stop()
         arriving.stop()
         returning.stop()
@@ -488,6 +568,52 @@ Flickable {
             opacity: reveal
             transform: Translate { y: launcher.reducedMotion ? 0 : (1 - recentFile.reveal) * 10 }
         }
+    }
+    SectionHead {
+        id: favoritesHead
+        objectName: "saved-favorites-head"
+        visible: firstRow.favoritesShown
+        y: firstRow.favoritesY
+        width: parent.width
+        title: words.i18nc("the web browser's favorite sites", "Favorites")
+        prefix: "saved-favorites"
+        seeAllShown: !!firstRow.savedSites && firstRow.savedSites.allSitesOffered
+        seeAllText: words.i18nc("opens the web browser's page of every saved site", "All saved sites")
+        pageCount: savedFavorites.pages
+        page: savedFavorites.page
+        onPageChosen: at => savedFavorites.toPage(at)
+        opacity: firstRow.reveal(firstRow.doors)
+        onSeeAll: launcher.runAllSaved()
+    }
+    SavedFavorites {
+        id: savedFavorites
+        launcher: firstRow.launcher
+        tone: firstRow.tone
+        words: firstRow.words
+        visible: firstRow.favoritesShown
+        x: 0
+        y: firstRow.favoritesY + firstRow.headHeight
+        width: parent.width
+        height: firstRow.appHeight
+        items: firstRow.savedSites ? (firstRow.savedSites.favorites || []) : []
+        opacity: firstRow.reveal(firstRow.doors)
+    }
+    SavedShelves {
+        id: savedShelves
+        launcher: firstRow.launcher
+        tone: firstRow.tone
+        words: firstRow.words
+        visible: firstRow.shelvesShown
+        x: 0
+        y: firstRow.shelvesY
+        width: parent.width
+        height: implicitHeight
+        items: firstRow.savedSites ? (firstRow.savedSites.shelves || []) : []
+        columns: firstRow.fileColumns
+        cardGap: firstRow.cardGap
+        cardHeight: firstRow.cardHeight
+        headHeight: firstRow.headHeight
+        opacity: firstRow.reveal(firstRow.doors)
     }
     // What goes on below fades at the sheet's foot.
     Rectangle {

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtTest
 import "../qml" as App
 
@@ -23,6 +24,10 @@ TestCase {
         launcher.recentUse = recentStub
         launcher.recentApps = true
         launcher.recentFiles = true
+        launcher.savedSites = null
+        launcher.savedFavorites = true
+        launcher.savedShelves = true
+        savedStub.reset()
         recentStub.opened = []
         launcher.notesDoor = null
         launcher.askClient = null
@@ -613,6 +618,39 @@ TestCase {
                                kind: i < applications ? "application" : "file",
                                where: i < applications ? "" : "Documents", when: new Date(Date.now() - i * 60000)})
         recentStub.applicationCount = applications
+    }
+    // The web browser's saved sites, as Output Browser writes them: a few
+    // favorites, one a folder, and five shelves, the first with twelve.
+    QtObject {
+        id: savedStub
+        property bool available: true
+        property bool allSitesOffered: true
+        property var favorites: []
+        property var shelves: []
+        property var opened: []
+        property var groups: []
+        property int allOpened: 0
+        function site(name) { return {title: name, url: "https://" + name.toLowerCase() + ".example/", icon: "", folder: false} }
+        function reset() {
+            available = true
+            allSitesOffered = true
+            opened = []
+            groups = []
+            allOpened = 0
+            favorites = [site("YouTube"), site("Wikipedia"),
+                         {title: "News", folder: true, items: [site("Herald"), site("Gazette")]}]
+            const tools = []
+            for (let i = 0; i < 12; ++i) tools.push(site("Tool" + i))
+            tools.push({title: "More", folder: true, items: [site("Deep")]})
+            shelves = [{title: "Code Tools", folder: true, items: tools},
+                       {title: "Articles", folder: true, items: [site("Read1"), site("Read2"), site("Read3")]},
+                       {title: "Fonts", folder: true, items: [site("Font1")]},
+                       {title: "Google", folder: true, items: [site("Maps")]},
+                       {title: "Fifth", folder: true, items: [site("Last")]}]
+        }
+        function open(url) { opened = opened.concat([url]); return true }
+        function openGroup(title, urls) { groups = groups.concat([{title: title, urls: urls}]); return true }
+        function openAllSites() { allOpened++; return true }
     }
     // Stand-ins for a dark and a light colour scheme, so the colours do not
     // depend on the scheme the test happens to run under.
@@ -2039,6 +2077,328 @@ TestCase {
         verify(!findChild(launcher, "recent-files-empty").visible)
         compare(sheet.height, rests)
     }
+    // Output Browser's favorites and shelves rest under Recent apps, each
+    // a section of its own, and leave with the browser.
+    function test_savedSitesSections() {
+        fillRecent(4)
+        launcher.recentFiles = false
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const row = findChild(launcher, "first-row")
+        tryCompare(row, "sections", 3)
+        const favoritesHead = findChild(launcher, "saved-favorites-head")
+        const shelves = findChild(launcher, "saved-shelves")
+        verify(favoritesHead.visible && shelves.visible)
+        // Recent apps, then Favorites, then Shelves, a section apart.
+        compare(favoritesHead.y, 40 + 116 + 24)
+        // Favorites in Recent apps' room, Shelves in Recent files'.
+        compare(shelves.y, favoritesHead.y + 40 + 116 + 24)
+        compare(shelves.height, 40 + 150 + 12 + 150)
+        // Five shelves fit one page of eight: no dots.
+        verify(!findChild(launcher, "saved-shelf-dots").visible)
+        // Each off by its setting.
+        launcher.savedFavorites = false
+        tryCompare(row, "sections", 2)
+        verify(!favoritesHead.visible)
+        compare(shelves.y, 40 + 116 + 24)
+        launcher.savedFavorites = true
+        launcher.savedShelves = false
+        tryCompare(row, "sections", 2)
+        verify(!shelves.visible)
+        launcher.savedShelves = true
+        // Without the browser, or with nothing saved, neither shows.
+        savedStub.available = false
+        tryCompare(row, "sections", 1)
+        savedStub.available = true
+        savedStub.favorites = []
+        savedStub.shelves = []
+        tryCompare(row, "sections", 1)
+        savedStub.reset()
+        tryCompare(row, "sections", 3)
+        // Settings may put them anywhere; one it does not name keeps its place.
+        launcher.sectionOrder = ["shelves", "apps"]
+        compare(row.order.join(","), "shelves,apps,favorites,files")
+        compare(shelves.y, 0)
+        launcher.sectionOrder = []
+        compare(row.order.join(","), "apps,favorites,shelves,files")
+    }
+
+    // Recent files keep their two rows under Favorites and Shelves, floating
+    // and in Spread alike.
+    function test_savedSitesKeepFiles() {
+        fillRecent(8)
+        launcher.savedSites = savedStub
+        for (const guest of [false, true]) {
+            controller.guestMode = guest
+            controller.opened()
+            waitForOpen()
+            const row = findChild(launcher, "first-row")
+            tryCompare(row, "sections", 4)
+            const files = findChild(launcher, "recent-files")
+            verify(files.visible)
+            compare(row.fileRows, 2)
+        }
+        controller.guestMode = false
+    }
+
+    // Every site's mark is the same size: a picture of any size fills the
+    // place, and a site with none, or one that will not load, has a round
+    // letter tile whose colour stays with the site.
+    Component {
+        id: faceMaker
+        App.SavedSiteFace {
+            width: 24
+            height: 24
+        }
+    }
+    function test_savedSiteFaceOneSize() {
+        const small = faceMaker.createObject(launcher, {node: {title: "Small", url: "https://s.example/", folder: false,
+            icon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHUlEQVR4nGM8oaHxn4ECwESJ5lEDRg0YNWAwGQAAvWwCN0+Ngt8AAAAASUVORK5CYII="}})
+        const large = faceMaker.createObject(launcher, {node: {title: "Large", url: "https://l.example/", folder: false,
+            icon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAmElEQVR4nO3QURUAEADAQKTRP4VWxLgPuwR7m2fvOz62dIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAVoDdIDWAB2gNUAHaA3QAdoDmT4Cl/N/gvEAAAAASUVORK5CYII="}})
+        const smallPicture = small.children[0]
+        const largePicture = large.children[0]
+        tryCompare(smallPicture, "status", Image.Ready)
+        tryCompare(largePicture, "status", Image.Ready)
+        compare(smallPicture.width, 24)
+        compare(largePicture.width, 24)
+        verify(smallPicture.visible)
+        verify(!findChild(small, "saved-site-letter").visible)
+        // No picture: a letter tile, the same colour each time for the site.
+        const bare = faceMaker.createObject(launcher, {node: {title: "  herald", url: "https://www.herald.example/news", folder: false}})
+        const again = faceMaker.createObject(launcher, {node: {title: "The Herald", url: "https://herald.example/", folder: false}})
+        const tile = findChild(bare, "saved-site-letter")
+        verify(tile.visible)
+        compare(tile.width, 24)
+        compare(bare.letter, "H")
+        compare(bare.host, "herald.example")
+        compare(String(bare.tileColour), String(again.tileColour))
+        // A picture that will not load falls back to the tile.
+        const broken = faceMaker.createObject(launcher, {node: {title: "Broken", url: "https://b.example/", folder: false,
+            icon: "data:image/png;base64,AAAA"}})
+        tryVerify(() => findChild(broken, "saved-site-letter").visible)
+        // A folder shows a folder, not a tile.
+        const folder = faceMaker.createObject(launcher, {node: {title: "News", folder: true, items: []}})
+        verify(!findChild(folder, "saved-site-letter").visible)
+        for (const made of [small, large, bare, again, broken, folder]) made.destroy()
+    }
+
+    // A favorite opens its site in the browser and Search goes; a folder
+    // opens in the row, with a way back; All saved sites opens the browser's page.
+    function test_savedFavoritesOpen() {
+        fillRecent(2)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const closes = controller.closes
+        const youtube = findChild(launcher, "saved-favorite-0")
+        tryVerify(() => youtube && youtube.visible && youtube.width > 0)
+        mouseClick(youtube, youtube.width / 2, youtube.height / 2)
+        compare(savedStub.opened, ["https://youtube.example/"])
+        compare(controller.closes, closes + 1)
+        // The folder opens in the row.
+        const row = findChild(launcher, "saved-favorites")
+        const folder = findChild(launcher, "saved-favorite-2")
+        mouseClick(folder, folder.width / 2, folder.height / 2)
+        compare(row.path.length, 1)
+        tryVerify(() => findChild(launcher, "saved-favorites-back").visible)
+        tryVerify(() => {
+            const chip = findChild(launcher, "saved-favorite-0")
+            return chip && chip.modelData.title === "Herald" && chip.width > 0
+        })
+        const herald = findChild(launcher, "saved-favorite-0")
+        // Laid out after the way back.
+        tryVerify(() => herald.x > findChild(launcher, "saved-favorites-back").x)
+        mouseClick(herald, herald.width / 2, herald.height / 2)
+        compare(savedStub.opened[1], "https://herald.example/")
+        const back = findChild(launcher, "saved-favorites-back")
+        mouseClick(back, back.width / 2, back.height / 2)
+        compare(row.path.length, 0)
+        // All saved sites.
+        const all = findChild(launcher, "saved-favorites-see-all")
+        verify(all.visible)
+        mouseClick(all, all.width / 2, all.height / 2)
+        compare(savedStub.allOpened, 1)
+        savedStub.allSitesOffered = false
+        verify(!all.visible)
+    }
+
+    // A site on a shelf's card opens from Search's first screen; the name
+    // opens the shelf as pills, with a way back and Open all as a group.
+    // A mark on a shelf card names its site on hover, and a hold names it
+    // without opening it.
+    function test_savedShelfSiteNamed() {
+        fillRecent(2)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const shelves = findChild(launcher, "saved-shelves")
+        const firstRow = findChild(launcher, "first-row")
+        tryVerify(() => firstRow.scrolls)
+        firstRow.contentY = shelves.y
+        const first = findChild(launcher, "saved-shelf-0-site-0")
+        tryVerify(() => first && first.visible && first.width > 0)
+        verify(!first.QQC2.ToolTip.visible)
+        mouseMove(first, first.width / 2, first.height / 2)
+        tryVerify(() => first.QQC2.ToolTip.visible)
+        compare(first.QQC2.ToolTip.text, first.node.title)
+        mouseMove(shelves, 2, 2)
+        tryVerify(() => !first.QQC2.ToolTip.visible)
+        const opened = savedStub.opened.length
+        mousePress(first, first.width / 2, first.height / 2)
+        tryVerify(() => first.held, 3000)
+        tryVerify(() => first.QQC2.ToolTip.visible)
+        mouseRelease(first, first.width / 2, first.height / 2)
+        compare(savedStub.opened.length, opened)
+        tryVerify(() => !first.held, 3000)
+    }
+
+    function test_savedShelvesOpen() {
+        fillRecent(2)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const shelves = findChild(launcher, "saved-shelves")
+        // Under Recent apps and Favorites, the shelves are scrolled to.
+        const firstRow = findChild(launcher, "first-row")
+        tryVerify(() => firstRow.scrolls)
+        firstRow.contentY = shelves.y
+        const first = findChild(launcher, "saved-shelf-0-site-0")
+        tryVerify(() => first && first.visible && first.width > 0)
+        // Two rows of up to eight sites on a card.
+        verify(findChild(launcher, "saved-shelf-0-site-7") !== null)
+        compare(findChild(launcher, "saved-shelf-0-site-8"), null)
+        mouseClick(first, first.width / 2, first.height / 2)
+        compare(savedStub.opened, ["https://tool0.example/"])
+        const name = findChild(launcher, "saved-shelf-0-name")
+        mouseClick(name, name.width / 2, name.height / 2)
+        verify(shelves.opened)
+        compare(findChild(launcher, "saved-shelf-title").text, "Code Tools")
+        // As tall open as closed.
+        compare(shelves.height, 40 + 150 + 12 + 150)
+        const sites = findChild(launcher, "saved-shelf-sites")
+        tryVerify(() => sites.visible && findChild(launcher, "saved-shelf-site-12") !== null)
+        // Its sites as pills, in rows under the heading.
+        const mdn = findChild(launcher, "saved-shelf-site-0")
+        compare(mdn.height, 40)
+        compare(mdn.y, 12)
+        const group = findChild(launcher, "saved-shelf-group")
+        verify(group.visible)
+        mouseClick(group, group.width / 2, group.height / 2)
+        compare(savedStub.groups.length, 1)
+        compare(savedStub.groups[0].title, "Code Tools")
+        // Its folder's sites go into the group too, in order.
+        compare(savedStub.groups[0].urls.length, 13)
+        compare(savedStub.groups[0].urls[12], "https://deep.example/")
+        // A folder in the shelf opens in its place; back leaves it, then the shelf.
+        sites.positionViewAtEnd()
+        const more = findChild(launcher, "saved-shelf-site-12")
+        tryVerify(() => more && more.visible)
+        mouseClick(more, more.width / 2, more.height / 2)
+        compare(findChild(launcher, "saved-shelf-title").text, "More")
+        const back = findChild(launcher, "saved-shelf-back")
+        mouseClick(back, back.width / 2, back.height / 2)
+        compare(findChild(launcher, "saved-shelf-title").text, "Code Tools")
+        mouseClick(back, back.width / 2, back.height / 2)
+        verify(!shelves.opened)
+        // An opened shelf closes again each time Search opens.
+        mouseClick(name, name.width / 2, name.height / 2)
+        verify(shelves.opened)
+        findChild(launcher, "first-row").settle()
+        verify(!shelves.opened)
+    }
+
+    // More than eight shelves go on a next page: a dot shows it, and a short
+    // mouse drag along the cards turns to it and back.
+    // An opened shelf with more pills than six rows hold shows a dot for
+    // each page, before Open all as a group, and a dot slides to its page;
+    // Favorites' dots sit in their heading the same way.
+    function test_savedPillPageDots() {
+        fillRecent(2)
+        const many = []
+        for (let i = 0; i < 60; ++i) many.push(savedStub.site("Site number " + i))
+        const shelves = savedStub.shelves.slice()
+        shelves.unshift({title: "Big", folder: true, items: many})
+        savedStub.shelves = shelves
+        savedStub.favorites = many.slice(0, 30)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const favDots = findChild(launcher, "saved-favorites-dots")
+        tryVerify(() => favDots.visible && favDots.count > 1)
+        verify(favDots.x + favDots.width <= findChild(launcher, "saved-favorites-see-all").x + 0.5)
+        const favorites = findChild(launcher, "saved-favorites")
+        compare(favorites.page, 0)
+        const favSecond = favDots.children[1]
+        mouseClick(favSecond, favSecond.width / 2, favSecond.height / 2)
+        tryCompare(favorites, "page", 1)
+        compare(favDots.current, 1)
+        const box = findChild(launcher, "saved-shelves")
+        const firstRow = findChild(launcher, "first-row")
+        tryVerify(() => firstRow.scrolls)
+        firstRow.contentY = box.y
+        const name = findChild(launcher, "saved-shelf-0-name")
+        tryVerify(() => name && name.visible && name.width > 0)
+        mouseClick(name, name.width / 2, name.height / 2)
+        verify(box.opened)
+        const dots = findChild(launcher, "saved-shelf-dots")
+        const sites = findChild(launcher, "saved-shelf-sites")
+        tryVerify(() => dots.visible && dots.count === sites.pages.length && dots.count > 1)
+        verify(dots.x + dots.width <= findChild(launcher, "saved-shelf-group").x + 0.5)
+        compare(dots.current, 0)
+        // Laid out apart, though made while hidden, and the second clicked
+        // as a hand on a mouse would.
+        compare(dots.children[1].x, dots.children[0].x + dots.slot)
+        const second = dots.children[1]
+        mouseClick(second, second.width / 2, second.height / 2)
+        tryCompare(sites, "page", 1)
+        compare(dots.current, 1)
+        savedStub.reset()
+    }
+
+    function test_savedShelvesPages() {
+        // All four sections on, so Search scrolls around the cards.
+        fillRecent(4)
+        const more = savedStub.shelves.slice()
+        for (let i = 0; i < 5; ++i) more.push({title: "Extra" + i, folder: true, items: [savedStub.site("X" + i)]})
+        savedStub.shelves = more
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const dots = findChild(launcher, "saved-shelf-dots")
+        tryVerify(() => dots.visible)
+        const firstRow = findChild(launcher, "first-row")
+        tryVerify(() => firstRow.scrolls)
+        firstRow.contentY = findChild(launcher, "saved-shelves").y
+        const cards = findChild(launcher, "saved-shelf-cards")
+        compare(cards.count, 2)
+        compare(cards.page, 0)
+        // Pressed on a site's tile, as a hand on a mouse would.
+        const tile = findChild(launcher, "saved-shelf-2-site-0")
+        const y = tile.mapToItem(cards, 0, tile.height / 2).y
+        mousePress(cards, cards.width * 0.6, y)
+        for (let step = 1; step <= 10; ++step) {
+            mouseMove(cards, cards.width * 0.6 - step * cards.width * 0.025, y)
+            wait(16)
+        }
+        // A mouse comes to rest before letting go.
+        wait(300)
+        mouseRelease(cards, cards.width * 0.35, y)
+        tryCompare(cards, "page", 1)
+        tryCompare(cards, "contentX", cards.width)
+        verify(findChild(launcher, "saved-shelf-8") !== null)
+        mousePress(cards, cards.width * 0.3, y)
+        for (let step = 1; step <= 10; ++step) {
+            mouseMove(cards, cards.width * 0.3 + step * cards.width * 0.025, y)
+            wait(16)
+        }
+        wait(300)
+        mouseRelease(cards, cards.width * 0.55, y)
+        tryCompare(cards, "contentX", 0)
+        savedStub.reset()
+    }
+
     // Settings orders the modes along the top and the sections under the
     // field, and can leave the Files mode off.
     function test_modeAndSectionOrder() {

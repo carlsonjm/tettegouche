@@ -600,6 +600,10 @@ QStringList TettegoucheApplet::launchFlags()
     if (!apps && !files) flags << QStringLiteral("--no-recent");
     else if (!apps) flags << QStringLiteral("--no-recent-apps");
     else if (!files) flags << QStringLiteral("--no-recent-files");
+    // The web browser's favorites and shelves, where it is installed, each
+    // unless its setting is off.
+    if (!setting(QStringLiteral("savedFavorites"), true)) flags << QStringLiteral("--no-favorites");
+    if (!setting(QStringLiteral("savedShelves"), true)) flags << QStringLiteral("--no-shelves");
     // It offers Notes, where the notes application is installed, unless that is off.
     if (!setting(QStringLiteral("offerNotes"), true)) {
         flags << QStringLiteral("--no-notes");
@@ -618,7 +622,8 @@ QStringList TettegoucheApplet::launchFlags()
     if (!modes.isEmpty() && modes != QLatin1String("apps,files,notes,people,helpers"))
         flags << QStringLiteral("--modes=") + modes;
     const QString sections = setting(QStringLiteral("sectionOrder"), QString()).remove(QLatin1Char(' '));
-    if (!sections.isEmpty() && sections != QLatin1String("apps,files"))
+    if (!sections.isEmpty() && sections != QLatin1String("apps,files")
+        && sections != QLatin1String("apps,favorites,shelves,files"))
         flags << QStringLiteral("--sections=") + sections;
     // Past its largest size Search rests tall, unless Compact is on.
     if (setting(QStringLiteral("compactWhenFull"), false)) flags << QStringLiteral("--compact");

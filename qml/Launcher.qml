@@ -196,8 +196,13 @@ Item {
     // its setting: the applications, the files, or both.
     property bool recentApps: true
     property bool recentFiles: true
+    // The web browser's saved sites, where it is installed, and whether its
+    // favorites and its shelves each show on the first screen.
+    property QtObject savedSites: null
+    property bool savedFavorites: true
+    property bool savedShelves: true
     // The order of the sections under the field, as Settings gives it:
-    // "apps" and "files".
+    // "apps", "favorites", "shelves" and "files".
     property var sectionOrder: []
     // How tall Search rests when its sections need more than its largest
     // size: "compact", Medium, or "tall", its largest.
@@ -1095,6 +1100,22 @@ Item {
             root.launchingApplication = ""
         }
         return false
+    }
+
+    // A saved site opened in the web browser, its sites together as a
+    // group, or the browser's page of every saved site; Search then goes.
+    function savedOpened(opened) {
+        if (opened && root.launcherController) root.launcherController.finishLaunch()
+        return opened
+    }
+    function runSaved(url) {
+        return savedOpened(!!root.savedSites && root.savedSites.open(url))
+    }
+    function runSavedGroup(title, urls) {
+        return savedOpened(!!root.savedSites && root.savedSites.openGroup(title, urls))
+    }
+    function runAllSaved() {
+        return savedOpened(!!root.savedSites && root.savedSites.openAllSites())
     }
 
     function movePerson(direction) { peoplePane.move(direction) }

@@ -14,6 +14,10 @@ KCMUtils.SimpleKCM {
     property bool cfg_recentAppsDefault
     property bool cfg_recentFiles
     property bool cfg_recentFilesDefault
+    property bool cfg_savedFavorites
+    property bool cfg_savedFavoritesDefault
+    property bool cfg_savedShelves
+    property bool cfg_savedShelvesDefault
     property bool cfg_offerNotes
     property bool cfg_offerNotesDefault
     property bool cfg_showNotesPill
@@ -83,6 +87,19 @@ KCMUtils.SimpleKCM {
                 if (checked && !cfg_offerRecent) { cfg_recentApps = false; cfg_offerRecent = true }
                 cfg_recentFiles = checked
             }
+        }
+
+        // The web browser's saved sites, where Output Browser is installed.
+        QQC2.CheckBox {
+            text: i18n("Favorites from Output Browser")
+            checked: cfg_savedFavorites
+            onToggled: cfg_savedFavorites = checked
+        }
+
+        QQC2.CheckBox {
+            text: i18n("Shelves from Output Browser")
+            checked: cfg_savedShelves
+            onToggled: cfg_savedShelves = checked
         }
 
         QQC2.CheckBox {

@@ -64,12 +64,50 @@ each file it opens, and Plasma's privacy setting decides what is kept.
   is on show; the modes stay.
 - Typing hands the room to the results.
 - The widget's settings "Recent apps" and "Recent files" each turn their
-  section on, both by default, and "sectionOrder" sets which comes first.
+  section on, both by default, and "sectionOrder" sets their order.
   Sections that need more than the largest size keep it and scroll; the
   setting "compactWhenFull" rests them at 416 instead. With both off nothing is read; an older
   setting "offerRecent" off counts as both off.
 - A section that is on with nothing to show says so in a line, and keeps its
   room, so Search's size does not depend on what the record holds.
+
+Where Output Browser is installed, its saved sites join the first screen in
+two more sections, by default after Recent apps, each in the room of one of
+the first two so that any two sections fill Search's largest size as Recent
+apps and Recent files do. Favorites take Recent apps' room: two rows of
+pills, each a site's picture and its name, with "All saved sites" at the
+heading's end. Shelves take Recent files' room: two rows of cards the size
+of Recent files' cards and as many across, eight to a page, with dots at the
+heading's end for the page it has come to. A card holds two rows of up to
+eight of its shelf's sites over its name and how many it holds. A tap on a
+site, a pill or a card's site opens it in the browser and Search goes. A
+favorite folder opens in the pills with a pill back out first. A card's name
+opens the shelf in the same room, as pills of its sites and folders, six rows
+to a page, with a way back and "Open all as a group", which opens every site
+in it, its folders' too, as one group in the browser. More than a page holds
+is slid to, and a dot for each page sits at the end of the heading, as
+for the shelf cards. Every site's mark is the same size, 18: its picture, which the
+browser saves large so it stays sharp, or, where it saved none or the picture
+will not load, a round tile with the site's first letter in a colour that
+comes from its address, so a site keeps its colour. A mark on a shelf card, which
+shows no name, names its site when the pointer rests on it or a finger holds
+it; a hold never opens the site.
+Opened shelves and folders close again whenever Search opens.
+
+- The browser writes them for Search in
+  `$XDG_DATA_HOME/output-browser-gecko/saved-sites.json`: the current
+  Space's favorites and shelves, each site with its address and, where it
+  has one, its small picture; Search shows a globe where it has none. Search
+  reads the file when it starts and again whenever the browser rewrites it,
+  and never writes it. Only addresses a browser opens are offered.
+- Without the file, as on a machine without the browser, and for a section
+  with nothing saved in it, the section does not show and takes no room.
+- A site opens through the browser's desktop file,
+  `output-browser-gecko.desktop`; a group through its launcher,
+  `output-browser-gecko --group <name> <address>...`, never a shell.
+- The widget's settings "savedFavorites" and "savedShelves" each turn their
+  section on, both by default; "sectionOrder" places them among the others,
+  and a section it does not name takes its first place.
 
 ### Helpers
 
