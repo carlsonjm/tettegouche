@@ -1,6 +1,7 @@
 #include "CoreFactProvider.h"
 
 #include <KService>
+#include <QSet>
 #include <QDateTime>
 #include <QGuiApplication>
 #include <QScreen>
@@ -337,12 +338,35 @@ void CoreFactProvider::setDisplays(const QStringList &names) {
     if (m_keepsLayouts && layouts() != before) Q_EMIT layoutsChanged();
 }
 
+// A display goes by the port it was plugged into, which changes when the
+// same monitor moves to another port. A saved name not connected now stands
+// for the one connected display of its kind (built in, or plugged in) that
+// the layout does not already use, when the layout misses only one of that
+// kind; Cards places it there the same way.
+static bool builtInDisplay(const QString &name) {
+    return name.startsWith(QStringLiteral("eDP"), Qt::CaseInsensitive) || name.startsWith(QStringLiteral("LVDS"), Qt::CaseInsensitive)
+        || name.startsWith(QStringLiteral("DSI"), Qt::CaseInsensitive);
+}
+
+QString CoreFactProvider::displayStandingFor(const QString &saved, const QStringList &connected, const QStringList &layoutDisplays) {
+    if (saved.isEmpty() || connected.contains(saved)) return saved;
+    const bool builtIn = builtInDisplay(saved);
+    QSet<QString> missing;
+    for (const auto &name : layoutDisplays)
+        if (!name.isEmpty() && builtInDisplay(name) == builtIn && !connected.contains(name)) missing.insert(name);
+    QStringList free;
+    for (const auto &name : connected)
+        if (builtInDisplay(name) == builtIn && !layoutDisplays.contains(name)) free.append(name);
+    return missing.size() == 1 && free.size() == 1 ? free.first() : QString();
+}
+
 bool CoreFactProvider::usable(const QVariantMap &layout) const {
     if (m_displays.isEmpty()) return true;
-    for (const auto &group : layout.value(QStringLiteral("groups")).toList()) {
-        const auto display = group.toMap().value(QStringLiteral("display")).toString();
-        if (!display.isEmpty() && !m_displays.contains(display)) return false;
-    }
+    QStringList used;
+    const auto groups = layout.value(QStringLiteral("groups")).toList();
+    for (const auto &group : groups) used.append(group.toMap().value(QStringLiteral("display")).toString());
+    for (const auto &display : std::as_const(used))
+        if (!display.isEmpty() && displayStandingFor(display, m_displays, used).isEmpty()) return false;
     return true;
 }
 
