@@ -42,7 +42,7 @@ private Q_SLOTS:
         picture.close();
         write(path,
               QStringLiteral("{\"v\":1,\"all\":\"file:///kit/start.html\","
-                             "\"favorites\":[{\"t\":\"YouTube\",\"u\":\"https://youtube.com/\",\"i\":\"%1\"},"
+                             "\"favorites\":[{\"t\":\"YouTube\",\"u\":\"https://youtube.com/\",\"i\":\"%1\",\"o\":true},"
                              "{\"t\":\"Bad\",\"u\":\"javascript:alert(1)\"},"
                              "{\"t\":\"News\",\"k\":[{\"t\":\"Herald\",\"u\":\"https://herald.example/\",\"i\":\"/gone.png\"}]}],"
                              "\"shelves\":[{\"t\":\"Code Tools\",\"k\":[{\"t\":\"MDN\",\"u\":\"https://developer.mozilla.org/\"}]}]}")
@@ -55,10 +55,12 @@ private Q_SLOTS:
         const QVariantMap youtube = sites.favorites().at(0).toMap();
         QCOMPARE(youtube.value(QStringLiteral("title")).toString(), QStringLiteral("YouTube"));
         QCOMPARE(youtube.value(QStringLiteral("icon")).toString(), QUrl::fromLocalFile(icon).toString());
+        QVERIFY(youtube.value(QStringLiteral("iconOnly")).toBool());
         const QVariantMap news = sites.favorites().at(1).toMap();
         QVERIFY(news.value(QStringLiteral("folder")).toBool());
         const QVariantMap herald = news.value(QStringLiteral("items")).toList().at(0).toMap();
         QVERIFY(herald.value(QStringLiteral("icon")).toString().isEmpty());
+        QVERIFY(!herald.value(QStringLiteral("iconOnly")).toBool());
         QCOMPARE(sites.shelves().size(), 1);
         QCOMPARE(sites.shelves().at(0).toMap().value(QStringLiteral("title")).toString(), QStringLiteral("Code Tools"));
     }

@@ -97,7 +97,9 @@ Opened shelves and folders close again whenever Search opens.
 - The browser writes them for Search in
   `$XDG_DATA_HOME/output-browser-gecko/saved-sites.json`: the current
   Space's favorites and shelves, each site with its address and, where it
-  has one, its small picture; Search shows a globe where it has none. Search
+  has one, its small picture; Search shows a globe where it has none. A site
+  the browser shows on its bar as its picture alone ("o") is a round tile
+  in Search too, its name still read out to a screen reader. Search
   reads the file when it starts and again whenever the browser rewrites it,
   and never writes it. Only addresses a browser opens are offered.
 - Without the file, as on a machine without the browser, and for a section
