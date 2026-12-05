@@ -89,7 +89,9 @@ QVariantList SavedSites::nodes(const QJsonArray &array, int depth)
         found.append(QVariantMap{{QStringLiteral("title"), title.isEmpty() ? QUrl(url).host() : title},
                                  {QStringLiteral("url"), url},
                                  {QStringLiteral("icon"), icon.isEmpty() ? QString() : QUrl::fromLocalFile(icon).toString()},
-                                 {QStringLiteral("folder"), false}});
+                                 {QStringLiteral("folder"), false},
+                                 // Shown as its picture alone, as the browser's own bar shows it.
+                                 {QStringLiteral("iconOnly"), node.value(QStringLiteral("o")).toBool()}});
     }
     return found;
 }

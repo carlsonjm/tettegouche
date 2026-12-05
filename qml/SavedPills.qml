@@ -11,7 +11,8 @@ pragma ComponentBehavior: Bound
 // across the width, as many rows as the place holds; more than that go on a
 // next page, slid to under the finger. Favorites take two rows in Recent
 // apps' room, an opened shelf six in Recent files'. A pill leading back out
-// of a folder goes first where there is one.
+// of a folder goes first where there is one. A site the browser shows as its
+// picture alone is a round tile of the pill's height, its name still read out.
 ListView {
     id: pills
     required property Item launcher
@@ -71,7 +72,8 @@ ListView {
         id: metrics
         font.pixelSize: 15
     }
-    function pillWidth(title, back) {
+    function pillWidth(title, back, iconOnly) {
+        if (iconOnly && !back) return pillHeight
         return 16 + (back ? 16 : faceSize) + 10 + Math.min(Math.ceil(metrics.advanceWidth(title || "")), nameWidth) + 16
     }
     // The pills, page by page, each with its place: filled along a row and
@@ -79,13 +81,13 @@ ListView {
     readonly property var pages: {
         const all = []
         if (backTitle.length > 0) all.push({back: true, title: backTitle, index: -1})
-        for (let at = 0; at < items.length; ++at) all.push({back: false, title: items[at].title, node: items[at], index: at})
+        for (let at = 0; at < items.length; ++at) all.push({back: false, title: items[at].title, iconOnly: !!items[at].iconOnly, node: items[at], index: at})
         const room = width
         if (room <= 0) return []
         const found = []
         let page = [], row = 0, x = 0
         for (const pill of all) {
-            const w = Math.min(pillWidth(pill.title, pill.back), room)
+            const w = Math.min(pillWidth(pill.title, pill.back, pill.iconOnly), room)
             if (x > 0 && x + w > room) {
                 ++row
                 x = 0
@@ -159,7 +161,7 @@ ListView {
                     opacity: 0.8
                 }
                 SavedSiteFace {
-                    x: 16
+                    x: pill.modelData.iconOnly ? (pill.width - width) / 2 : 16
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !pill.modelData.back
                     node: pill.modelData.back ? null : pill.modelData.node
@@ -167,6 +169,7 @@ ListView {
                     height: pills.faceSize
                 }
                 Text {
+                    visible: !pill.modelData.iconOnly
                     x: 16 + (pill.modelData.back ? 16 : pills.faceSize) + 10
                     anchors.verticalCenter: parent.verticalCenter
                     width: pill.width - x - 16
