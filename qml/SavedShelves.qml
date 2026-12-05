@@ -130,7 +130,7 @@ Item {
         }
     }
 
-    // A site on a card: its mark on a small square, opened by a tap.
+    // A site on a card: its mark straight on the shelf, opened by a tap.
     component CardSite: Item {
         id: site
         property var node
@@ -139,7 +139,8 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: 10
-            color: siteTap.pressed ? shelves.tone.tilePressed : siteHover.hovered ? shelves.tone.tileHover : shelves.tone.subtle
+            // Straight on the shelf: no square of its own until pointed at.
+            color: siteTap.pressed ? shelves.tone.tilePressed : siteHover.hovered ? shelves.tone.tileHover : "transparent"
             Behavior on color { ColorAnimation { duration: shelves.launcher.ms(120) } }
         }
         SavedSiteFace {
@@ -309,18 +310,12 @@ Item {
                     width: shelves.cardWidth
                     height: shelves.cardHeight
                     readonly property var sites: (modelData.items || []).slice(0, 8)
+                    // One surface holds the sites; the name sits beneath it, on the
+                    // sheet, so the shelf is a single box (Itasca: one box, one thing).
                     Rectangle {
-                        anchors.fill: parent
+                        width: card.width
+                        height: card.height - 40
                         radius: shelves.launcher.paperRadius
-                        color: shelves.tone.subtle
-                    }
-                    // Two rows of four sites over the name, on a tray of their own.
-                    Rectangle {
-                        x: 6
-                        y: 6
-                        width: card.width - 12
-                        height: card.height - 6 - 40
-                        radius: shelves.launcher.paperRadius - 2
                         color: shelves.tone.subtle
                     }
                     Grid {
