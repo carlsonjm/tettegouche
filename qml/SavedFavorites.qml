@@ -25,6 +25,7 @@ Item {
     readonly property var shown: path.length > 0 ? (path[path.length - 1].items || []) : items
     // Its pages, for the dots in the heading above.
     readonly property int pages: pills.pages.length
+    readonly property int rowsUsed: pills.rowsUsed
     readonly property int page: pills.page
     function toPage(at) {
         pills.toPage(at)

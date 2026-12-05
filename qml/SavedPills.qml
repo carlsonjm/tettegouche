@@ -103,6 +103,12 @@ ListView {
         if (page.length > 0) found.push(page)
         return found
     }
+    // How many rows the first page fills, so a room may hold only those.
+    readonly property int rowsUsed: {
+        if (pages.length === 0 || pages[0].length === 0) return 0
+        const last = pages[0][pages[0].length - 1]
+        return Math.round((last.y - topGap) / (pillHeight + gap)) + 1
+    }
     // The page come to, and a way to any page, for the dots that show it.
     readonly property int page: Math.round(contentX / Math.max(1, width))
     function toPage(at) {

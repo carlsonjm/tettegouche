@@ -71,6 +71,12 @@ each file it opens, and Plasma's privacy setting decides what is kept.
 - A section that is on with nothing to show says so in a line, and keeps its
   room, so Search's size does not depend on what the record holds.
 
+Floating, each section takes only the rows it fills, within its limits:
+Favorites one or two rows of pills, Shelves and Recent files one or two rows
+of cards, so Search rests no taller than what it shows, and an opened shelf
+keeps its shelves' room. In Spread every section keeps its full room, since
+Search there takes its place beside the middle card on purpose.
+
 Where Output Browser is installed, its saved sites join the first screen in
 two more sections, by default after Recent apps, each in the room of one of
 the first two so that any two sections fill Search's largest size as Recent
