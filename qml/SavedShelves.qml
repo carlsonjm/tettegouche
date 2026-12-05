@@ -36,9 +36,13 @@ Item {
     readonly property real cardWidth: (width - cardGap * (columns - 1)) / columns
     readonly property int perPage: columns * 2
     readonly property int pages: Math.max(1, Math.ceil(items.length / perPage))
+    // Floating, the room is only as tall as the cards need: one row where
+    // one row holds every shelf, else two. In Spread it keeps two.
+    property bool fitted: false
+    readonly property int cardRows: !fitted || items.length > columns ? 2 : 1
     // Recent files' room, open or closed, so opening a shelf never moves
     // what is below.
-    implicitHeight: headHeight + 2 * cardHeight + cardGap
+    implicitHeight: headHeight + cardRows * cardHeight + (cardRows - 1) * cardGap
 
     function open(node) {
         path = path.concat([node])
@@ -247,7 +251,7 @@ Item {
         objectName: "saved-shelf-cards"
         y: shelves.headHeight
         width: parent.width
-        height: 2 * shelves.cardHeight + shelves.cardGap
+        height: shelves.cardRows * shelves.cardHeight + (shelves.cardRows - 1) * shelves.cardGap
         visible: !shelves.opened
         orientation: ListView.Horizontal
         clip: true
@@ -411,11 +415,13 @@ Item {
         objectName: "saved-shelf-sites"
         y: shelves.headHeight
         width: parent.width
-        height: 2 * shelves.cardHeight + shelves.cardGap
+        height: shelves.cardRows * shelves.cardHeight + (shelves.cardRows - 1) * shelves.cardGap
         visible: shelves.opened
         launcher: shelves.launcher
         tone: shelves.tone
-        rows: 6
+        // As many rows as the room holds: six in two rows of cards' room,
+        // two in one.
+        rows: shelves.cardRows === 2 ? 6 : 2
         items: shelves.openedNode ? (shelves.openedNode.items || []) : []
         namePrefix: "saved-shelf-site-"
         onChosen: node => shelves.choose(node)

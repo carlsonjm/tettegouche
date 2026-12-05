@@ -2057,8 +2057,8 @@ TestCase {
         verify(findChild(launcher, "apps-pill").visible && findChild(launcher, "files-pill").visible)
         controller.availableArea = Qt.rect(0, 0, 1000, 740)
     }
-    // With both sections on and nothing used lately, each says so and keeps
-    // its room: Search's size never waits on the record.
+    // With both sections on and nothing used lately, each says so in one
+    // row, and filling the record that far keeps Search's size.
     function test_firstRowWithNothingUsed() {
         launcher.fileBrowser = filesMock
         controller.opened()
@@ -2068,7 +2068,8 @@ TestCase {
         const sheet = findChild(launcher, "launcher-sheet")
         compare(row.offered, 0)
         const rests = sheet.height
-        compare(rests, Math.min(704, controller.availableArea.height - 40))
+        // The field 148, Recent apps 24 + 156, one row of files 24 + 190.
+        compare(rests, Math.min(542, controller.availableArea.height - 40))
         compare(field.y, 0)
         verify(findChild(launcher, "recent-apps-empty").visible)
         verify(findChild(launcher, "recent-files-empty").visible)
@@ -2092,8 +2093,10 @@ TestCase {
         verify(favoritesHead.visible && shelves.visible)
         // Recent apps, then Favorites, then Shelves, a section apart.
         compare(favoritesHead.y, 40 + 116 + 24)
-        // Favorites in Recent apps' room, Shelves in Recent files'.
-        compare(shelves.y, favoritesHead.y + 40 + 116 + 24)
+        // Floating, the few favorites take one row of pills; five shelves
+        // take two rows of cards.
+        compare(findChild(launcher, "saved-favorites").rowsUsed, 1)
+        compare(shelves.y, favoritesHead.y + 40 + 64 + 24)
         compare(shelves.height, 40 + 150 + 12 + 150)
         // Five shelves fit one page of eight: no dots.
         verify(!findChild(launcher, "saved-shelf-dots").visible)
@@ -2124,10 +2127,29 @@ TestCase {
         compare(row.order.join(","), "apps,favorites,shelves,files")
     }
 
+    // Floating, shelves a row holds take one row of cards, and an opened
+    // shelf keeps that room; in Spread they keep two rows.
+    function test_savedShelvesFitted() {
+        fillRecent(4)
+        savedStub.shelves = savedStub.shelves.slice(0, 2)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const shelves = findChild(launcher, "saved-shelves")
+        tryCompare(shelves, "cardRows", 1)
+        compare(shelves.height, 40 + 150)
+        controller.guestMode = true
+        controller.opened()
+        waitForOpen()
+        tryCompare(shelves, "cardRows", 2)
+        controller.guestMode = false
+        savedStub.reset()
+    }
+
     // Recent files keep their two rows under Favorites and Shelves, floating
-    // and in Spread alike.
+    // and in Spread alike, when they have two rows of files.
     function test_savedSitesKeepFiles() {
-        fillRecent(8)
+        fillRecent(12)
         launcher.savedSites = savedStub
         for (const guest of [false, true]) {
             controller.guestMode = guest
@@ -2139,7 +2161,17 @@ TestCase {
             verify(files.visible)
             compare(row.fileRows, 2)
         }
+        // A row's worth of files takes one row floating, and keeps two in
+        // Spread, where Search's place is the card's beside it.
+        fillRecent(8)
+        controller.guestMode = true
+        controller.opened()
+        waitForOpen()
+        tryCompare(findChild(launcher, "first-row"), "fileRows", 2)
         controller.guestMode = false
+        controller.opened()
+        waitForOpen()
+        tryCompare(findChild(launcher, "first-row"), "fileRows", 1)
     }
 
     // Every site's mark is the same size: a picture of any size fills the

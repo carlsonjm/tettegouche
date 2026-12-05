@@ -326,11 +326,19 @@ Flickable {
     readonly property int fileColumns: Math.max(2, Math.min(4, Math.floor((width + cardGap) / (136 + cardGap))))
     readonly property real fileWidth: (width - cardGap * (fileColumns - 1)) / fileColumns
     readonly property real appsReach: appsShown ? headHeight + appHeight : 0
+    // Floating, each section takes only the rows it fills, within its
+    // limits: Favorites one or two rows of pills, Shelves and Recent files
+    // one or two rows of cards, and Search ends under the last. In Spread,
+    // where Search takes the place beside the middle card, each keeps its
+    // full room.
+    readonly property bool fitted: !launcher.launcherController || !launcher.launcherController.guestMode
     // Favorites take Recent apps' room and Shelves Recent files', so any
     // two of them fill Search's largest size as the first two do.
-    readonly property real favoritesReach: headHeight + appHeight
+    readonly property real favoritesHeight: fitted && savedFavorites.rowsUsed === 1 ? 64 : appHeight
+    readonly property real favoritesReach: headHeight + favoritesHeight
     readonly property real shelvesReach: shelvesShown ? savedShelves.implicitHeight : 0
-    readonly property real filesReach: headHeight + 2 * cardHeight + cardGap
+    readonly property int filesWanted: fitted && filesOffered <= fileColumns ? 1 : 2
+    readonly property real filesReach: headHeight + filesWanted * cardHeight + (filesWanted - 1) * cardGap
     // The sections in the order Settings gives them; one it does not name
     // takes its first place: Recent apps, Favorites, Shelves, Recent files.
     readonly property var order: {
@@ -594,7 +602,7 @@ Flickable {
         x: 0
         y: firstRow.favoritesY + firstRow.headHeight
         width: parent.width
-        height: firstRow.appHeight
+        height: firstRow.favoritesHeight
         items: firstRow.savedSites ? (firstRow.savedSites.favorites || []) : []
         opacity: firstRow.reveal(firstRow.doors)
     }
@@ -610,6 +618,7 @@ Flickable {
         height: implicitHeight
         items: firstRow.savedSites ? (firstRow.savedSites.shelves || []) : []
         columns: firstRow.fileColumns
+        fitted: firstRow.fitted
         cardGap: firstRow.cardGap
         cardHeight: firstRow.cardHeight
         headHeight: firstRow.headHeight
