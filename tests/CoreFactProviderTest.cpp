@@ -447,6 +447,16 @@ private Q_SLOTS:
         QVERIFY(provider.layoutsDoor().isEmpty());
         provider.setDisplays({QStringLiteral("eDP-1"), QStringLiteral("DP-1")});
         QCOMPARE(provider.layoutsDoor().size(), 1);
+
+        // The same monitor moved to another port keeps its layouts; a second
+        // monitor beside it leaves the guess unmade.
+        provider.setDisplays({QStringLiteral("eDP-1"), QStringLiteral("DP-2")});
+        QCOMPARE(provider.layoutsDoor().size(), 1);
+        provider.setDisplays({QStringLiteral("eDP-1"), QStringLiteral("DP-2"), QStringLiteral("DP-3")});
+        QVERIFY(provider.layoutsDoor().isEmpty());
+        QCOMPARE(CoreFactProvider::displayStandingFor(QStringLiteral("DP-1"), {QStringLiteral("DP-2")}, {QStringLiteral("eDP-1"), QStringLiteral("DP-1")}),
+                 QStringLiteral("DP-2"));
+        QVERIFY(CoreFactProvider::displayStandingFor(QStringLiteral("eDP-1"), {QStringLiteral("DP-2")}, {QStringLiteral("eDP-1")}).isEmpty());
         peer.unregisterService(QStringLiteral("io.github.carlsonjm.splitrock.Core"));
     }
 

@@ -78,6 +78,7 @@ public:
     void setDisplays(const QStringList &names);
     QStringList displays() const { return m_displays; }
     bool usable(const QVariantMap &layout) const;
+    static QString displayStandingFor(const QString &saved, const QStringList &connected, const QStringList &layoutDisplays);
     static constexpr char LayoutsDoor[] = "layouts";
     // The Layouts island's one row while a saved layout can be opened on the
     // displays connected now, a door that stays without activity.
