@@ -2939,6 +2939,36 @@ TestCase {
         function open() {}
         function openSelected() { openCalls++ }
     }
+    // Scrolled to the very end of a long folder, a click on a file still
+    // chooses it: the box drawn across empty space reads the press where it
+    // is, not where it would be with the scroll counted twice.
+    function test_filesClickAfterScroll() {
+        const before = filesMock.entries
+        let many = []
+        for (let i = 0; i < 60; ++i)
+            many.push({name: "file-" + i + ".txt", path: "/home/test/file-" + i + ".txt", directory: false, icon: "text-plain", detail: "1 KB"})
+        filesMock.entries = many
+        launcher.fileBrowser = filesMock
+        launcher.setDrawerOpen(true, "files")
+        tryCompare(launcher, "drawerProgress", 1)
+        const grid = findChild(launcher, "files-grid")
+        tryVerify(() => grid.contentHeight > grid.height)
+        grid.contentY = grid.contentHeight - grid.height
+        waitForRendering(launcher)
+        for (const at of [54, 57, 59, 45]) {
+            filesMock.selectedPath = ""
+            const tile = findChild(launcher, "file-entry-file-" + at + ".txt")
+            verify(tile && tile.visible)
+            const p = tile.mapToItem(grid, tile.width / 2, 40)
+            verify(p.y > 0 && p.y < grid.height)
+            mouseClick(tile, tile.width / 2, 40)
+            compare(filesMock.selectedPath, "/home/test/file-" + at + ".txt")
+        }
+        filesMock.selectedPath = ""
+        filesMock.entries = before
+        launcher.setDrawerOpen(false)
+        tryCompare(launcher, "drawerProgress", 0)
+    }
     function test_filesDrawer() {
         launcher.fileBrowser=filesMock
         const entry=findChild(launcher,"files-pill")
@@ -3651,10 +3681,17 @@ TestCase {
         const tabs = findChild(launcher, "files-tabs")
         const openRow = findChild(launcher, "files-open-row")
         // One tab gives its row back to the folder; Open shows only once a
-        // file is chosen.
-        verify(!tabs.visible && !openRow.visible)
+        // file is chosen, its room kept so choosing never shrinks the grid
+        // under the pointer.
+        const openButton = findChild(launcher, "open-file")
+        const filesGrid = findChild(launcher, "files-grid")
+        verify(!tabs.visible && openRow.visible)
+        compare(openButton.opacity, 0)
+        verify(!openButton.enabled)
+        const gridHeight = filesGrid.height
         filesMock.selectedPath = "/home/test/Notes.txt"
-        verify(openRow.visible)
+        compare(openButton.opacity, 1)
+        compare(filesGrid.height, gridHeight)
         filesMock.selectedPath = ""
         const navigation = findChild(launcher, "files-navigation")
         const actionRow = findChild(launcher, "files-actions")
