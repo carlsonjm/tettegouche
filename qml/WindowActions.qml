@@ -33,20 +33,20 @@ Row {
     Corner {
         objectName: actions.prefix + "-expand"
         visible: actions.expandShown
-        glyph: actions.expanded ? "minimize-2" : "maximize-2"
+        glyph: actions.expanded ? "shuffle-make-smaller" : "shuffle-expand"
         name: actions.expanded ? words.i18n("Make smaller") : words.i18n("Expand")
         onActivated: actions.expand()
     }
     Corner {
         objectName: actions.prefix + "-pop-out"
         visible: actions.popOutShown
-        glyph: "square-arrow-out-up-right"
+        glyph: "shuffle-pop-out"
         name: actions.popOutName
         onActivated: actions.popOut()
     }
     Corner {
         objectName: actions.prefix + "-close"
-        glyph: "x"
+        glyph: "shuffle-close"
         name: words.i18n("Close Search")
         onActivated: actions.dismiss()
     }
