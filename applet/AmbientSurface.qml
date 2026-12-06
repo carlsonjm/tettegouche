@@ -668,12 +668,12 @@ Item {
     // dialog with it. Core's island opens the card that does what it suggests,
     // or, for a fact that asks, opens in place with its answers; what a saved
     // layout left out, told once, opens Layouts in place.
-    // The quick note's + grows the quick note's card, as every island grows
-    // its own, or opens Search's Notes where the notes
-    // application has no quick note to offer; Layouts' island opens Layouts
-    // in place.
+    // The quick note's + opens the notes application's own quick note, the
+    // large card ready to type that stays up beside the work, or Search's
+    // Notes where the application cannot take it; Layouts' island opens
+    // Layouts in place.
     function open(kind) {
-        if (kind === "note") { if (noteCard) openRequested("note"); else drawerRequested("note"); }
+        if (kind === "note") drawerRequested("note");
         else if (kind === "layouts") openRequested("layouts");
         else if (kind === "drive") invoke(driveShown, "open");
         else if (kind === "waiting") invoke(waitingShown, "raise");
