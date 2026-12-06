@@ -1431,16 +1431,22 @@ TestCase {
         const plus = findChild(surface, "ambient-note-dot");
         const panels = beside.children[0];
         compare(panels.width, plus.width);
-        compare(Math.round(leftOf(surface, panels) - rightOf(surface, plus)), 8);
-        // The note's own window dot comes after Layouts', so Layouts' disc
-        // stays where it was.
+        // Layouts' disc first, then the +.
+        compare(Math.round(leftOf(surface, plus) - rightOf(surface, panels)), 8);
+        // As Shuffle's bar sets the islands: from the start of the band.
+        surface.align = "start";
+        settle();
+        const panelsAt = leftOf(surface, panels);
+        // The note's own window dot comes after both, so Layouts' disc stays
+        // where it was.
         surface.activities = [media, door, {id: "note", generation: 3, kind: "note", state: "running",
             capabilities: {windowNotes: true}, windowCount: 1, windowColourHex: "#F2D98A", windowShown: false}];
         settle();
         const own = findChild(surface, "ambient-note-window");
         verify(own.visible);
-        compare(Math.round(leftOf(surface, panels) - rightOf(surface, plus)), 8);
-        verify(leftOf(surface, own) >= rightOf(surface, beside) - 0.5);
+        compare(Math.round(leftOf(surface, plus) - rightOf(surface, panels)), 8);
+        verify(leftOf(surface, own) >= rightOf(surface, plus.parent) - 0.5);
+        compare(leftOf(surface, panels), panelsAt);
         surface.activities = [media, door, note];
         settle();
         verify(rightOf(surface, island(surface, "note")) <= leftOf(surface, island(surface, "media")));

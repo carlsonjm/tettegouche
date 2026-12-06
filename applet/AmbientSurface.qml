@@ -1703,29 +1703,8 @@ Item {
         id: noteIsland
         kind: "note"
         steady: true
-        Piece {
-            island: noteIsland
-            name: "dot"
-            size: noteIsland.has("door") || noteIsland.has("window") ? surface.actionSlot : surface.reach
-            Rectangle {
-                id: notePlus
-                objectName: "ambient-note-dot"
-                anchors.centerIn: parent
-                width: surface.actionDisc
-                height: width
-                radius: width / 2
-                color: tone.wash(0.16)
-                Behavior on color { ColorAnimation { duration: surface.ms(200) } }
-                SuiteIcon {
-                    anchors.centerIn: parent
-                    width: Math.round(parent.width * 0.6)
-                    height: width
-                    glyph: "plus"
-                }
-            }
-        }
-        // Layouts' disc, beside the note's while both doors are here, before
-        // the window's notes, so their dot coming and going never moves it.
+        // Layouts' disc, first while both doors are here: before the note's +
+        // and the window's notes, so their dot coming and going never moves it.
         Piece {
             id: layoutsDoorPiece
             island: noteIsland
@@ -1770,6 +1749,27 @@ Item {
                     id: layoutsDoorArea
                     anchors.fill: parent
                     onClicked: surface.open("layouts")
+                }
+            }
+        }
+        Piece {
+            island: noteIsland
+            name: "dot"
+            size: noteIsland.has("door") || noteIsland.has("window") ? surface.actionSlot : surface.reach
+            Rectangle {
+                id: notePlus
+                objectName: "ambient-note-dot"
+                anchors.centerIn: parent
+                width: surface.actionDisc
+                height: width
+                radius: width / 2
+                color: tone.wash(0.16)
+                Behavior on color { ColorAnimation { duration: surface.ms(200) } }
+                SuiteIcon {
+                    anchors.centerIn: parent
+                    width: Math.round(parent.width * 0.6)
+                    height: width
+                    glyph: "plus"
                 }
             }
         }
