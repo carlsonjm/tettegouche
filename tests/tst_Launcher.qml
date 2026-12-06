@@ -1716,6 +1716,38 @@ TestCase {
         results.clear()
         query.text = ""
     }
+    // A press on a result below one whose actions show moves nothing: the
+    // actions stay until the tap ends, so the release lands on the row that
+    // was pressed, and that row opens.
+    function test_pressBelowActionsOpensThatRow() {
+        controller.opened()
+        launcher.setDrawerOpen(false)
+        const query = findChild(launcher, "search-query")
+        query.text = "kdec"
+        controller.actionsByRow = {
+            0: [{label: "Open With…", action: "open-with"}, {label: "Show in Folder", action: "show-in-folder"},
+                {label: "Copy Path", action: "copy-path"}, {label: "Move to Trash", action: "trash"}]
+        }
+        results.append({display: "kdeconnect.svg", decoration: "image-svg+xml", subtext: "~/icons"})
+        results.append({display: "kdeconnect.png", decoration: "image-png", subtext: "~/icons"})
+        const list = findChild(launcher, "search-result-list")
+        list.currentIndex = 0
+        launcher.selectedChildKey = ""
+        tryVerify(() => findChild(launcher, "child-0-3") !== null)
+        tryVerify(() => findChild(launcher, "result-1") !== null)
+        const below = findChild(launcher, "result-1")
+        const before = below.mapToItem(launcher, 0, 0).y
+        controller.activatedRow = -1
+        mousePress(below, 40, 20)
+        compare(list.currentIndex, 0)
+        compare(below.mapToItem(launcher, 0, 0).y, before)
+        mouseRelease(below, 40, 20)
+        compare(list.currentIndex, 1)
+        compare(controller.activatedRow, 1)
+        controller.actionsByRow = ({})
+        results.clear()
+        query.text = ""
+    }
     function test_bluetoothChildrenCollapse() {
         controller.opened()
         controller.bluetoothResult = true
