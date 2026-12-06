@@ -20,8 +20,10 @@ Item {
     Image {
         objectName: "suiteIconImage"
         anchors.fill: parent
-        // Lucide's glyphs, and the suite's own marks beside them.
-        source: Qt.resolvedUrl("../assets/icons/" + (suiteIcon.glyph === "notes" ? "suite/" : "lucide/")
+        // Lucide's glyphs, and the suite's own marks beside them: the Notes
+        // mark and the Shuffle window set, whose names start "shuffle-".
+        source: Qt.resolvedUrl("../assets/icons/"
+            + (suiteIcon.glyph === "notes" || suiteIcon.glyph.startsWith("shuffle-") ? "suite/" : "lucide/")
             + suiteIcon.glyph + ".svg")
         fillMode: Image.PreserveAspectFit
         smooth: true
