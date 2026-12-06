@@ -185,7 +185,7 @@ Item {
     // many it holds, with Open all as a group at its end.
     Text {
         objectName: "saved-shelves-title"
-        x: shelves.fitted ? 0 : 12
+        x: 12
         height: shelves.headHeight
         visible: !shelves.opened
         verticalAlignment: Text.AlignVCenter
@@ -195,8 +195,7 @@ Item {
         font.weight: Font.DemiBold
     }
     Row {
-        // Floating, the back chevron sits on the edge, its pill reaching past.
-        x: shelves.fitted ? -12 : 0
+        x: 0
         height: shelves.headHeight
         spacing: 2
         visible: shelves.opened
@@ -227,7 +226,6 @@ Item {
         id: groupDoor
         objectName: "saved-shelf-group"
         anchors.right: parent.right
-        anchors.rightMargin: shelves.fitted ? -12 : 0
         y: (shelves.headHeight - height) / 2
         visible: shelves.opened && shelves.sitesIn(shelves.openedNode).length > 1
         text: shelves.words.i18nc("opens every site of a shelf together in the browser", "Open all as a group")

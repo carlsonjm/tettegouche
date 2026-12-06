@@ -76,10 +76,8 @@ Favorites one or two rows of pills, Shelves and Recent files one or two rows
 of cards, so Search rests no taller than what it shows, and an opened shelf
 keeps its shelves' room. In Spread every section keeps its full room, since
 Search there takes its place beside the middle card on purpose.
-Floating, the field, the section headings and links, Favorites and Recent
-apps share one left and one right edge, the field's: headings and links sit on
-them, and the apps' icons are spread so the first starts on the left edge and
-the last ends on the right. Spread keeps its own inset.
+Floating, Favorites share Recent apps' edges: the first pill starts where the
+first app's icon does, and the row ends where the last app's icon does.
 
 Where Output Browser is installed, its saved sites join the first screen in
 two more sections, by default after Recent apps, each in the room of one of

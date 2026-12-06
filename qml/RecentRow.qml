@@ -221,9 +221,6 @@ Flickable {
         property int page: 0
         signal seeAll()
         signal pageChosen(int at)
-        // Floating, the title and See all's words sit on the field's own
-        // edges, as every row under them does; in Spread, set in from them.
-        readonly property real inset: firstRow.edgeInset
         height: 40
         PageDots {
             objectName: head.prefix + "-dots"
@@ -236,7 +233,7 @@ Flickable {
             onChosen: at => head.pageChosen(at)
         }
         Text {
-            x: head.inset
+            x: 12
             anchors.verticalCenter: parent.verticalCenter
             text: head.title
             color: launcher.secondaryText
@@ -247,9 +244,6 @@ Flickable {
             id: seeAllPlace
             objectName: head.prefix + "-see-all"
             anchors.right: parent.right
-            // Its pill pads its words by 12; floating, it reaches past the edge
-            // by that much so the chevron ends on it.
-            anchors.rightMargin: head.inset - 12
             width: seeAllRow.implicitWidth + 24
             height: 40
             visible: head.seeAllShown
@@ -329,19 +323,6 @@ Flickable {
     // narrow sheet; four columns of files, at least two.
     readonly property int appColumns: Math.max(1, Math.min(8, Math.floor(width / 72)))
     readonly property real appWidth: width / appColumns
-    // Where text and icons start in from the field's edges: on them when
-    // floating, so field, headings, favorites and apps share one left and one
-    // right edge; 12 in Spread, whose geometry is its own.
-    readonly property real edgeInset: fitted ? 0 : 12
-    // An app's tile. In Spread each has an even share of the width, its icon
-    // centred. Floating, the icons are spread so the first starts on the left
-    // edge and the last ends on the right one; each tile stays centred on its
-    // icon, so its name and lit face may reach a little past the edge.
-    function appX(index) {
-        if (!fitted || appColumns < 2) return index * appWidth
-        const icon = 56
-        return index * (width - icon) / (appColumns - 1) - (appWidth - icon) / 2
-    }
     readonly property int fileColumns: Math.max(2, Math.min(4, Math.floor((width + cardGap) / (136 + cardGap))))
     readonly property real fileWidth: (width - cardGap * (fileColumns - 1)) / fileColumns
     readonly property real appsReach: appsShown ? headHeight + appHeight : 0
@@ -356,6 +337,10 @@ Flickable {
     // Floating, one row of favorites takes just its pills and the gap above
     // them, so the next heading follows as closely as any section does.
     readonly property real favoritesHeight: fitted && savedFavorites.rowsUsed === 1 ? 52 : appHeight
+    // Floating, Favorites start where the first Recent app's icon does and
+    // end where the last one's does, so the two rows share their edges.
+    readonly property real appIconInset: (appWidth - 56) / 2
+    readonly property real favoritesInset: fitted ? appIconInset : 0
     readonly property real favoritesReach: headHeight + favoritesHeight
     readonly property real shelvesReach: shelvesShown ? savedShelves.implicitHeight : 0
     readonly property int filesWanted: fitted && filesOffered <= fileColumns ? 1 : 2
@@ -540,7 +525,7 @@ Flickable {
     }
     Text {
         objectName: "recent-apps-empty"
-        x: firstRow.edgeInset
+        x: 12
         y: firstRow.appsY + firstRow.headHeight + (firstRow.appHeight - height) / 2
         visible: firstRow.appsShown && firstRow.appsOffered === 0
         text: words.i18n("Apps you used lately show up here when they aren't open or in the dock.")
@@ -552,7 +537,7 @@ Flickable {
         delegate: RecentApp {
             id: recentApp
             readonly property real reveal: firstRow.reveal(firstRow.doors)
-            x: firstRow.appX(index)
+            x: index * firstRow.appWidth
             y: firstRow.appsY + firstRow.headHeight
             width: firstRow.appWidth
             height: firstRow.appHeight
@@ -575,7 +560,7 @@ Flickable {
     }
     Text {
         objectName: "recent-files-empty"
-        x: firstRow.edgeInset
+        x: 12
         y: firstRow.filesY + firstRow.headHeight + 12
         visible: filesHead.visible && firstRow.filesOffered === 0
         text: words.i18n("The files you open show up here.")
@@ -620,9 +605,9 @@ Flickable {
         tone: firstRow.tone
         words: firstRow.words
         visible: firstRow.favoritesShown
-        x: 0
+        x: firstRow.favoritesInset
         y: firstRow.favoritesY + firstRow.headHeight
-        width: parent.width
+        width: parent.width - 2 * firstRow.favoritesInset
         height: firstRow.favoritesHeight
         items: firstRow.savedSites ? (firstRow.savedSites.favorites || []) : []
         opacity: firstRow.reveal(firstRow.doors)

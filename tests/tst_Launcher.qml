@@ -1928,8 +1928,7 @@ TestCase {
         for (let i = 0; i < 10; ++i)
             compare(findChild(launcher, "recent-" + i).visible, i < 8)
         compare(first.height, 116)
-        // Floating, the icons spread from the left edge to the right one.
-        fuzzyCompare(findChild(launcher, "recent-1").x - first.x, (row.width - 56) / 7, 0.01)
+        compare(findChild(launcher, "recent-1").x - first.x, row.appWidth)
         compare(findChild(launcher, "recent-7").y, first.y)
         // Eight files as cards in two rows of four, under their heading.
         compare(row.fileColumns, 4)
@@ -2155,26 +2154,20 @@ TestCase {
         controller.opened()
         waitForOpen()
         const row = findChild(launcher, "first-row")
-        tryCompare(row, "edgeInset", 0)
-        const field = row.searchField
-        const left = row.mapToItem(launcher, 0, 0).x
-        const right = left + row.width
-        compare(Math.round(field.mapToItem(launcher, 0, 0).x), Math.round(left))
-        compare(Math.round(field.mapToItem(launcher, field.width, 0).x), Math.round(right))
+        tryCompare(row, "favoritesInset", row.appIconInset)
         const first = findChild(launcher, "recent-0")
         const last = findChild(launcher, "recent-" + (row.appColumns - 1))
+        const favorites = findChild(launcher, "saved-favorites")
         const icon = 56
-        fuzzyCompare(first.mapToItem(launcher, (first.width - icon) / 2, 0).x, left, 0.5)
-        fuzzyCompare(last.mapToItem(launcher, (last.width + icon) / 2, 0).x, right, 0.5)
-        const seeAll = findChild(launcher, "saved-favorites-see-all")
-        fuzzyCompare(seeAll.mapToItem(launcher, seeAll.width - 12, 0).x, right, 0.5)
-        const pearl = findChild(launcher, "saved-favorites")
-        fuzzyCompare(pearl.mapToItem(launcher, 0, 0).x, left, 0.5)
+        fuzzyCompare(favorites.mapToItem(launcher, 0, 0).x,
+                     first.mapToItem(launcher, (first.width - icon) / 2, 0).x, 0.5)
+        fuzzyCompare(favorites.mapToItem(launcher, favorites.width, 0).x,
+                     last.mapToItem(launcher, (last.width + icon) / 2, 0).x, 0.5)
+        // Spread keeps its own geometry.
         controller.guestMode = true
         controller.opened()
         waitForOpen()
-        tryCompare(row, "edgeInset", 12)
-        compare(first.x, 0)
+        tryCompare(row, "favoritesInset", 0)
         controller.guestMode = false
     }
 
