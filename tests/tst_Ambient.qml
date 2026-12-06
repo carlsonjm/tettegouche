@@ -1336,14 +1336,13 @@ TestCase {
         compare(drawers.count, 1);
         compare(drawers.signalArguments[0][0], "note");
         compare(opens.count, 0);
-        // Where the notes application offers its quick note, the + grows
-        // the note's card from itself instead.
+        // Where the notes application offers its quick note too, the +
+        // opens the application's own large card, not one grown in place.
         surface.noteCard = true;
         mouseClick(dot, dot.width / 2, dot.height / 2);
-        compare(drawers.count, 1);
-        compare(opens.count, 1);
-        compare(opens.signalArguments[0][0], "note");
-        compare(surface.islandFor("note"), dot);
+        compare(drawers.count, 2);
+        compare(drawers.signalArguments[1][0], "note");
+        compare(opens.count, 0);
         surface.noteCard = false;
 
         surface.activities = [pinned];
@@ -1357,11 +1356,11 @@ TestCase {
         compare(findChild(surface, "ambient-note-title").text, "Milk, eggs, bread");
         compare(note.Accessible.name, "Pinned note: Milk, eggs, bread");
         mouseClick(note, note.width / 2, note.height / 2);
-        compare(drawers.count, 2);
-        compare(drawers.signalArguments[1][0], "note:n1");
-        mouseClick(dot, dot.width / 2, dot.height / 2);
         compare(drawers.count, 3);
-        compare(drawers.signalArguments[2][0], "note");
+        compare(drawers.signalArguments[2][0], "note:n1");
+        mouseClick(dot, dot.width / 2, dot.height / 2);
+        compare(drawers.count, 4);
+        compare(drawers.signalArguments[3][0], "note");
 
         // It stays: a drag does not carry it, and nothing sets it aside.
         const at = slowDrag(surface, "note", -120);
@@ -1432,15 +1431,22 @@ TestCase {
         const plus = findChild(surface, "ambient-note-dot");
         const panels = beside.children[0];
         compare(panels.width, plus.width);
-        compare(Math.round(leftOf(surface, panels) - rightOf(surface, plus)), 8);
-        // The note's own window dot stands beside its +, then Layouts'.
+        // Layouts' disc first, then the +.
+        compare(Math.round(leftOf(surface, plus) - rightOf(surface, panels)), 8);
+        // As Shuffle's bar sets the islands: from the start of the band.
+        surface.align = "start";
+        settle();
+        const panelsAt = leftOf(surface, panels);
+        // The note's own window dot comes after both, so Layouts' disc stays
+        // where it was.
         surface.activities = [media, door, {id: "note", generation: 3, kind: "note", state: "running",
             capabilities: {windowNotes: true}, windowCount: 1, windowColourHex: "#F2D98A", windowShown: false}];
         settle();
         const own = findChild(surface, "ambient-note-window");
         verify(own.visible);
+        compare(Math.round(leftOf(surface, plus) - rightOf(surface, panels)), 8);
         verify(leftOf(surface, own) >= rightOf(surface, plus.parent) - 0.5);
-        verify(rightOf(surface, own) <= leftOf(surface, beside) + 0.5);
+        compare(leftOf(surface, panels), panelsAt);
         surface.activities = [media, door, note];
         settle();
         verify(rightOf(surface, island(surface, "note")) <= leftOf(surface, island(surface, "media")));

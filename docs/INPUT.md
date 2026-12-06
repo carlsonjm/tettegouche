@@ -252,7 +252,7 @@ than repeat it.
 | Tap or click the island that says an app didn't open, after a saved layout opened | Takes the line away and opens the Layouts island. Set aside, or after a minute, it goes and opens nothing. |
 | Tap or click Don't tell me again on a Windows program's island | Split Rock's Core stops telling about Windows programs for good and takes the fact off the island. Only that fact has the pill. |
 | Tap or click Stop on the shared screen's island | Ends the share. A tap elsewhere on that island does nothing. |
-| Tap or click the dot with a plus on the quick note's island, or the island away from its pinned note | Opens the quick note's card above the +, on the note left open or a new one, where Gooseberry offers its quick note; elsewhere starts a quick note on Gooseberry's own card. |
+| Tap or click the dot with a plus on the quick note's island, or the island away from its pinned note | Starts a quick note on Gooseberry's own card, large and ready to type, which stays up beside the work; again while you write in it, puts it away. Without Gooseberry's card, opens Search's Notes. |
 | In the quick note's card, type | Writes the note, kept as it is typed. |
 | In the quick note's card, tap or click Colour, Checklist, Remind or the window button | Shows the note's colours, turns it into a checklist or back, shows the reminders Gooseberry offers, or the windows to stick it to; a choice applies and folds the row away. |
 | In the quick note's card, tap or click Done | Finishes the note and closes the card. |

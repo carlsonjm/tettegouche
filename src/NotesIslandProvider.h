@@ -13,6 +13,7 @@
 #include <QVariantMap>
 
 class QDBusMessage;
+class KServiceAction;
 
 // The quick note's island: a door to a quick note, there while the notes
 // application is installed with its Capture action, and the note pinned in
@@ -62,6 +63,9 @@ public:
     // the application, or a new one where it is not there. False, doing
     // nothing, where the application is not installed with its Capture action.
     static bool openOnCard(const QString &noteId, QObject *parent);
+    // The Capture action: asked of the application on the bus where it
+    // runs, so the panel shows nothing starting; else the action is run.
+    static void toggleCard(const KServiceAction &capture, QObject *parent);
 
 Q_SIGNALS:
     void changed();
