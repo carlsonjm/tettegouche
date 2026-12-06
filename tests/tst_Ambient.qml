@@ -1433,14 +1433,15 @@ TestCase {
         const panels = beside.children[0];
         compare(panels.width, plus.width);
         compare(Math.round(leftOf(surface, panels) - rightOf(surface, plus)), 8);
-        // The note's own window dot stands beside its +, then Layouts'.
+        // The note's own window dot comes after Layouts', so Layouts' disc
+        // stays where it was.
         surface.activities = [media, door, {id: "note", generation: 3, kind: "note", state: "running",
             capabilities: {windowNotes: true}, windowCount: 1, windowColourHex: "#F2D98A", windowShown: false}];
         settle();
         const own = findChild(surface, "ambient-note-window");
         verify(own.visible);
-        verify(leftOf(surface, own) >= rightOf(surface, plus.parent) - 0.5);
-        verify(rightOf(surface, own) <= leftOf(surface, beside) + 0.5);
+        compare(Math.round(leftOf(surface, panels) - rightOf(surface, plus)), 8);
+        verify(leftOf(surface, own) >= rightOf(surface, beside) - 0.5);
         surface.activities = [media, door, note];
         settle();
         verify(rightOf(surface, island(surface, "note")) <= leftOf(surface, island(surface, "media")));
