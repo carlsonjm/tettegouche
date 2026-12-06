@@ -1928,7 +1928,8 @@ TestCase {
         for (let i = 0; i < 10; ++i)
             compare(findChild(launcher, "recent-" + i).visible, i < 8)
         compare(first.height, 116)
-        compare(findChild(launcher, "recent-1").x - first.x, row.appWidth)
+        // Floating, the icons spread from the left edge to the right one.
+        fuzzyCompare(findChild(launcher, "recent-1").x - first.x, (row.width - 56) / 7, 0.01)
         compare(findChild(launcher, "recent-7").y, first.y)
         // Eight files as cards in two rows of four, under their heading.
         compare(row.fileColumns, 4)
@@ -2096,7 +2097,7 @@ TestCase {
         // Floating, the few favorites take one row of pills; five shelves
         // take two rows of cards.
         compare(findChild(launcher, "saved-favorites").rowsUsed, 1)
-        compare(shelves.y, favoritesHead.y + 40 + 64 + 24)
+        compare(shelves.y, favoritesHead.y + 40 + 52 + 24)
         compare(shelves.height, 40 + 150 + 12 + 150)
         // Five shelves fit one page of eight: no dots.
         verify(!findChild(launcher, "saved-shelf-dots").visible)
@@ -2144,6 +2145,37 @@ TestCase {
         tryCompare(shelves, "cardRows", 2)
         controller.guestMode = false
         savedStub.reset()
+    }
+
+    // Floating, the field, the headings, Favorites and the apps share the
+    // field's left and right edges; Spread keeps its own inset.
+    function test_sharedEdges() {
+        fillRecent(16)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const row = findChild(launcher, "first-row")
+        tryCompare(row, "edgeInset", 0)
+        const field = row.searchField
+        const left = row.mapToItem(launcher, 0, 0).x
+        const right = left + row.width
+        compare(Math.round(field.mapToItem(launcher, 0, 0).x), Math.round(left))
+        compare(Math.round(field.mapToItem(launcher, field.width, 0).x), Math.round(right))
+        const first = findChild(launcher, "recent-0")
+        const last = findChild(launcher, "recent-" + (row.appColumns - 1))
+        const icon = 56
+        fuzzyCompare(first.mapToItem(launcher, (first.width - icon) / 2, 0).x, left, 0.5)
+        fuzzyCompare(last.mapToItem(launcher, (last.width + icon) / 2, 0).x, right, 0.5)
+        const seeAll = findChild(launcher, "saved-favorites-see-all")
+        fuzzyCompare(seeAll.mapToItem(launcher, seeAll.width - 12, 0).x, right, 0.5)
+        const pearl = findChild(launcher, "saved-favorites")
+        fuzzyCompare(pearl.mapToItem(launcher, 0, 0).x, left, 0.5)
+        controller.guestMode = true
+        controller.opened()
+        waitForOpen()
+        tryCompare(row, "edgeInset", 12)
+        compare(first.x, 0)
+        controller.guestMode = false
     }
 
     // Recent files keep their two rows under Favorites and Shelves, floating
