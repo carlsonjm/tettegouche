@@ -12,6 +12,7 @@
 #include <KSycoca>
 
 #include <QDBusArgument>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
@@ -217,12 +218,30 @@ void runCapture(const KServiceAction &capture, QObject *parent)
 }
 } // namespace
 
+void NotesIslandProvider::toggleCard(const KServiceAction &capture, QObject *parent)
+{
+    // A running application is asked on the bus, so nothing is launched and
+    // the panel shows no application starting each time the card opens; one
+    // not running, or too old to know ToggleCard, is started by its action.
+    QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
+    if (!bus || !bus->isServiceRegistered(service()).value()) {
+        runCapture(capture, parent);
+        return;
+    }
+    auto request = QDBusMessage::createMethodCall(service(), path(), iface(), QStringLiteral("ToggleCard"));
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(request, 3000), parent);
+    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, parent, [watcher, capture, parent] {
+        watcher->deleteLater();
+        if (watcher->isError()) runCapture(capture, parent);
+    });
+}
+
 bool NotesIslandProvider::openOnCard(const QString &noteId, QObject *parent)
 {
     const KServiceAction capture = captureAction();
     if (capture.name().isEmpty()) return false;
     if (noteId.isEmpty()) {
-        runCapture(capture, parent);
+        toggleCard(capture, parent);
         return true;
     }
     // The pinned note shows only while the application runs, so it answers;

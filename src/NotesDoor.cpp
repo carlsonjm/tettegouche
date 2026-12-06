@@ -4,6 +4,7 @@
 */
 
 #include "NotesDoor.h"
+#include "NotesIslandProvider.h"
 
 #include <KIO/ApplicationLauncherJob>
 #include <KService>
@@ -43,7 +44,6 @@ bool NotesDoor::open()
     if (!m_available) return false;
     // The action opens a sheet over the screen rather than a window, so
     // nothing waits for a window to arrive.
-    auto *job = new KIO::ApplicationLauncherJob(m_capture, this);
-    job->start();
+    NotesIslandProvider::toggleCard(m_capture, this);
     return true;
 }

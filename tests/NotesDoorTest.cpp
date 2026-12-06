@@ -9,16 +9,30 @@
 // person's is read, written or opened.
 
 #include "NotesDoor.h"
+#include "NotesIslandProvider.h"
 
 #include <KService>
 #include <KSycoca>
 
 #include <QCoreApplication>
+#include <QDBusConnection>
 #include <QDir>
 #include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+
+// Stands in for a running notes application on the test's bus: it only
+// counts ToggleCard.
+class RunningNotes : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "io.github.carlsonjm.Gooseberry.QuickNote")
+public:
+    int toggled = 0;
+public Q_SLOTS:
+    Q_SCRIPTABLE void ToggleCard() { ++toggled; }
+};
 
 namespace
 {
@@ -137,6 +151,26 @@ private Q_SLOTS:
         QVERIFY(door.available());
         QVERIFY(door.open());
         QTRY_COMPARE_WITH_TIMEOUT(started(), QByteArray("--capture"), 10000);
+        removeNotes();
+    }
+
+    // With the application running, it is asked on the bus and nothing is
+    // launched, so the panel shows no application starting.
+    void asksARunningApplication()
+    {
+        QFile::remove(record());
+        installNotes(true);
+        RunningNotes running;
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        QVERIFY(bus.registerObject(QString::fromLatin1(NotesIslandProvider::Path), &running, QDBusConnection::ExportScriptableSlots));
+        QVERIFY(bus.registerService(QString::fromLatin1(NotesIslandProvider::Service)));
+        NotesDoor door;
+        QVERIFY(door.open());
+        QTRY_COMPARE(running.toggled, 1);
+        QTest::qWait(500);
+        QVERIFY(!QFile::exists(record()));
+        bus.unregisterService(QString::fromLatin1(NotesIslandProvider::Service));
+        bus.unregisterObject(QString::fromLatin1(NotesIslandProvider::Path));
         removeNotes();
     }
 };

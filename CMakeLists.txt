@@ -119,6 +119,7 @@ add_library(tettegouche-launcher STATIC
 target_include_directories(tettegouche-launcher PUBLIC src)
 target_link_libraries(tettegouche-launcher PUBLIC
     tettegouche-context
+    tettegouche-notes-island
     tettegouche-related
     tettegouche-screenshare
     Plasma::ActivitiesStats
@@ -373,7 +374,7 @@ if(BUILD_TESTING)
     set_tests_properties(recent-use-test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(notes-door-test tests/NotesDoorTest.cpp src/NotesDoor.cpp src/NotesDoor.h)
     target_include_directories(notes-door-test PRIVATE src)
-    target_link_libraries(notes-door-test PRIVATE KF6::KIOGui KF6::Service Qt6::Test)
+    target_link_libraries(notes-door-test PRIVATE tettegouche-notes-island KF6::KIOGui KF6::Service Qt6::Test)
     # A private bus, so starting the stand-in reaches no desktop service.
     add_test(NAME notes-door-test COMMAND dbus-run-session
         --config-file=${CMAKE_CURRENT_SOURCE_DIR}/tests/panel-test-bus.conf -- $<TARGET_FILE:notes-door-test>)
