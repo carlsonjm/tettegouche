@@ -668,12 +668,12 @@ Item {
     // dialog with it. Core's island opens the card that does what it suggests,
     // or, for a fact that asks, opens in place with its answers; what a saved
     // layout left out, told once, opens Layouts in place.
-    // The quick note's + grows the quick note's card, as every island grows
-    // its own, or opens Search's Notes where the notes
-    // application has no quick note to offer; Layouts' island opens Layouts
-    // in place.
+    // The quick note's + opens the notes application's own quick note, the
+    // large card ready to type that stays up beside the work, or Search's
+    // Notes where the application cannot take it; Layouts' island opens
+    // Layouts in place.
     function open(kind) {
-        if (kind === "note") { if (noteCard) openRequested("note"); else drawerRequested("note"); }
+        if (kind === "note") drawerRequested("note");
         else if (kind === "layouts") openRequested("layouts");
         else if (kind === "drive") invoke(driveShown, "open");
         else if (kind === "waiting") invoke(waitingShown, "raise");
@@ -1703,6 +1703,55 @@ Item {
         id: noteIsland
         kind: "note"
         steady: true
+        // Layouts' disc, first while both doors are here: before the note's +
+        // and the window's notes, so their dot coming and going never moves it.
+        Piece {
+            id: layoutsDoorPiece
+            island: noteIsland
+            name: "door"
+            size: surface.actionSlot
+            Item {
+                id: layoutsDoorButton
+                objectName: "ambient-note-layouts"
+                anchors.fill: parent
+                activeFocusOnTab: layoutsDoorPiece.showing
+                Accessible.role: Accessible.Button
+                Accessible.name: words.i18n("Layouts")
+                Accessible.onPressAction: surface.open("layouts")
+                Keys.onReturnPressed: surface.open("layouts")
+                Keys.onEnterPressed: surface.open("layouts")
+                Keys.onSpacePressed: surface.open("layouts")
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: surface.actionDisc
+                    height: width
+                    radius: width / 2
+                    color: tone.wash(layoutsDoorArea.pressed ? 0.24 : 0.16)
+                    Behavior on color { ColorAnimation { duration: surface.ms(200) } }
+                    SuiteIcon {
+                        anchors.centerIn: parent
+                        width: Math.round(parent.width * 0.6)
+                        height: width
+                        glyph: "panels-top-left"
+                    }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    radius: height / 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: tone.text
+                    opacity: 0.6
+                    visible: layoutsDoorButton.activeFocus
+                }
+                MouseArea {
+                    id: layoutsDoorArea
+                    anchors.fill: parent
+                    onClicked: surface.open("layouts")
+                }
+            }
+        }
         Piece {
             island: noteIsland
             name: "dot"
@@ -1800,54 +1849,6 @@ Item {
                     id: windowArea
                     anchors.fill: parent
                     onClicked: surface.toggleWindowNotes()
-                }
-            }
-        }
-        // Layouts' disc, beside the note's while both doors are here.
-        Piece {
-            id: layoutsDoorPiece
-            island: noteIsland
-            name: "door"
-            size: surface.actionSlot
-            Item {
-                id: layoutsDoorButton
-                objectName: "ambient-note-layouts"
-                anchors.fill: parent
-                activeFocusOnTab: layoutsDoorPiece.showing
-                Accessible.role: Accessible.Button
-                Accessible.name: words.i18n("Layouts")
-                Accessible.onPressAction: surface.open("layouts")
-                Keys.onReturnPressed: surface.open("layouts")
-                Keys.onEnterPressed: surface.open("layouts")
-                Keys.onSpacePressed: surface.open("layouts")
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: surface.actionDisc
-                    height: width
-                    radius: width / 2
-                    color: tone.wash(layoutsDoorArea.pressed ? 0.24 : 0.16)
-                    Behavior on color { ColorAnimation { duration: surface.ms(200) } }
-                    SuiteIcon {
-                        anchors.centerIn: parent
-                        width: Math.round(parent.width * 0.6)
-                        height: width
-                        glyph: "panels-top-left"
-                    }
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 6
-                    radius: height / 2
-                    color: "transparent"
-                    border.width: 1
-                    border.color: tone.text
-                    opacity: 0.6
-                    visible: layoutsDoorButton.activeFocus
-                }
-                MouseArea {
-                    id: layoutsDoorArea
-                    anchors.fill: parent
-                    onClicked: surface.open("layouts")
                 }
             }
         }

@@ -55,6 +55,10 @@ QuickNote::~QuickNote()
 
 QString QuickNote::colourHex() const
 {
+    // A colour of the person's own is stored as its hex.
+    if (colour().startsWith(QLatin1Char('#'))) {
+        return colour();
+    }
     const int at = colours().indexOf(colour());
     const QStringList hexes = colourHexes();
     return at >= 0 && at < hexes.size() ? hexes.at(at) : QString();
