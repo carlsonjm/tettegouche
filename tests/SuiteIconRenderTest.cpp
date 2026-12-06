@@ -32,12 +32,13 @@ private Q_SLOTS:
             QStringLiteral("skip-back"), QStringLiteral("play"), QStringLiteral("pause"),
             QStringLiteral("skip-forward"), QStringLiteral("download"), QStringLiteral("x"),
             QStringLiteral("plus"), QStringLiteral("arrow-left"), QStringLiteral("arrow-right"),
-            QStringLiteral("refresh-cw"), QStringLiteral("ellipsis-vertical"), QStringLiteral("check"),
+            QStringLiteral("refresh-cw"), QStringLiteral("check"),
             QStringLiteral("chevron-down"), QStringLiteral("chevron-left"), QStringLiteral("square"),
             QStringLiteral("circle"), QStringLiteral("eye"), QStringLiteral("eye-off"),
             QStringLiteral("sticky-note"), QStringLiteral("notes"),
             QStringLiteral("shuffle-expand"), QStringLiteral("shuffle-make-smaller"),
             QStringLiteral("shuffle-pop-out"), QStringLiteral("shuffle-close"),
+            QStringLiteral("shuffle-add"), QStringLiteral("shuffle-more"),
             QStringLiteral("minus"), QStringLiteral("grip-vertical")
         };
         // Stand-ins for a dark and a light colour scheme. The software renderer
