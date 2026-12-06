@@ -158,9 +158,10 @@ qt_add_resources(tettegouche "tettegouche_qml"
         assets/icons/lucide/ellipsis-vertical.svg
         assets/icons/lucide/chevron-down.svg
         assets/icons/lucide/chevron-left.svg
-        assets/icons/lucide/maximize-2.svg
-        assets/icons/lucide/minimize-2.svg
-        assets/icons/lucide/square-arrow-out-up-right.svg
+        assets/icons/suite/shuffle-expand.svg
+        assets/icons/suite/shuffle-make-smaller.svg
+        assets/icons/suite/shuffle-pop-out.svg
+        assets/icons/suite/shuffle-close.svg
         assets/icons/suite/notes.svg
         assets/icons/lucide/square.svg
         assets/icons/lucide/skip-back.svg

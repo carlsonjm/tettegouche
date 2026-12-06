@@ -25,11 +25,11 @@
     "media-seek-forward": "rotate-cw",
     "action-eject": "eject",
     "action-show-in-files": "folder-open",
-    "action-grow": "maximize-2",
+    "action-grow": "suite/shuffle-expand",
     "action-show-hidden": "eye",
     "action-keep-hidden": "eye-off",
     "drawer-back": "chevron-left",
-    "action-shrink": "minimize-2",
-    "action-pop-out": "square-arrow-out-up-right"
+    "action-shrink": "suite/shuffle-make-smaller",
+    "action-pop-out": "suite/shuffle-pop-out"
   }
 }
