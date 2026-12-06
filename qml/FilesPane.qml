@@ -869,7 +869,7 @@ Item {
             implicitHeight: 20
             SuiteIcon {
                 visible: parent.parent.glyph.length > 0
-                glyph: parent.parent.glyph || "x"
+                glyph: parent.parent.glyph || "shuffle-close"
                 width: 20; height: 20
                 anchors.centerIn: parent
                 opacity: parent.parent.enabled ? 1 : 0.42
@@ -993,7 +993,7 @@ Item {
                     x: fold.x + fold.width + 4
                     anchors.verticalCenter: parent.verticalCenter
                     width: 40; implicitHeight: 40
-                    glyph: "plus"
+                    glyph: "shuffle-add"
                     text: words.i18n("Add a place")
                     onClicked: {
                         const at = addPlace.mapToItem(pane, 0, addPlace.height + 4)
@@ -1173,10 +1173,10 @@ Item {
                         Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width-24; height: 2; radius: 1; color: pane.browser.currentTab===index ? tone.mark : "transparent" }
                         Text { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 118; text: modelData.label; color: tone.text; elide: Text.ElideRight }
                         TapHandler { onTapped: pane.browser.selectTab(index) }
-                        Action { anchors.right: parent.right; width: 42; text: words.i18n("Close tab"); glyph: "x"; enabled: pane.browser.tabs.length>1; onClicked: pane.browser.closeTab(index) }
+                        Action { anchors.right: parent.right; width: 42; text: words.i18n("Close tab"); glyph: "shuffle-close"; enabled: pane.browser.tabs.length>1; onClicked: pane.browser.closeTab(index) }
                     }
                 }
-                Action { text: words.i18n("New tab"); glyph: "plus"; Layout.preferredWidth: 42; onClicked: pane.browser.addTab() }
+                Action { text: words.i18n("New tab"); glyph: "shuffle-add"; Layout.preferredWidth: 42; onClicked: pane.browser.addTab() }
             }
             // One row under search, as every drawer has: the way around on
             // the left, and on the right what can be done with the files
@@ -1299,7 +1299,7 @@ Item {
                         objectName: "more-actions"
                         visible: pane.selectedPaths && pane.selectedPaths.length > 0
                         text: words.i18n("More actions")
-                        glyph: "ellipsis-vertical"; Accessible.name: text
+                        glyph: "shuffle-more"; Accessible.name: text
                         Layout.preferredWidth: 42
                         onClicked: {
                             const first = pane.selectedPaths[0]
@@ -1359,7 +1359,7 @@ Item {
                         Layout.preferredWidth: 42
                         visible: operationRow.operation !== null && operationRow.operation.canCancel
                         text: words.i18n("Cancel")
-                        glyph: "x"
+                        glyph: "shuffle-close"
                         onClicked: pane.browser.cancelOperation(operationRow.modelData)
                     }
                 }
