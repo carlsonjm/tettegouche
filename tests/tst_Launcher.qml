@@ -2096,7 +2096,7 @@ TestCase {
         // Floating, the few favorites take one row of pills; five shelves
         // take two rows of cards.
         compare(findChild(launcher, "saved-favorites").rowsUsed, 1)
-        compare(shelves.y, favoritesHead.y + 40 + 64 + 24)
+        compare(shelves.y, favoritesHead.y + 40 + 52 + 24)
         compare(shelves.height, 40 + 150 + 12 + 150)
         // Five shelves fit one page of eight: no dots.
         verify(!findChild(launcher, "saved-shelf-dots").visible)
@@ -2144,6 +2144,31 @@ TestCase {
         tryCompare(shelves, "cardRows", 2)
         controller.guestMode = false
         savedStub.reset()
+    }
+
+    // Floating, the field, the headings, Favorites and the apps share the
+    // field's left and right edges; Spread keeps its own inset.
+    function test_sharedEdges() {
+        fillRecent(16)
+        launcher.savedSites = savedStub
+        controller.opened()
+        waitForOpen()
+        const row = findChild(launcher, "first-row")
+        tryCompare(row, "favoritesInset", row.appIconInset)
+        const first = findChild(launcher, "recent-0")
+        const last = findChild(launcher, "recent-" + (row.appColumns - 1))
+        const favorites = findChild(launcher, "saved-favorites")
+        const icon = 56
+        fuzzyCompare(favorites.mapToItem(launcher, 0, 0).x,
+                     first.mapToItem(launcher, (first.width - icon) / 2, 0).x, 0.5)
+        fuzzyCompare(favorites.mapToItem(launcher, favorites.width, 0).x,
+                     last.mapToItem(launcher, (last.width + icon) / 2, 0).x, 0.5)
+        // Spread keeps its own geometry.
+        controller.guestMode = true
+        controller.opened()
+        waitForOpen()
+        tryCompare(row, "favoritesInset", 0)
+        controller.guestMode = false
     }
 
     // Recent files keep their two rows under Favorites and Shelves, floating

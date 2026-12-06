@@ -334,7 +334,13 @@ Flickable {
     readonly property bool fitted: !launcher.launcherController || !launcher.launcherController.guestMode
     // Favorites take Recent apps' room and Shelves Recent files', so any
     // two of them fill Search's largest size as the first two do.
-    readonly property real favoritesHeight: fitted && savedFavorites.rowsUsed === 1 ? 64 : appHeight
+    // Floating, one row of favorites takes just its pills and the gap above
+    // them, so the next heading follows as closely as any section does.
+    readonly property real favoritesHeight: fitted && savedFavorites.rowsUsed === 1 ? 52 : appHeight
+    // Floating, Favorites start where the first Recent app's icon does and
+    // end where the last one's does, so the two rows share their edges.
+    readonly property real appIconInset: (appWidth - 56) / 2
+    readonly property real favoritesInset: fitted ? appIconInset : 0
     readonly property real favoritesReach: headHeight + favoritesHeight
     readonly property real shelvesReach: shelvesShown ? savedShelves.implicitHeight : 0
     readonly property int filesWanted: fitted && filesOffered <= fileColumns ? 1 : 2
@@ -599,9 +605,9 @@ Flickable {
         tone: firstRow.tone
         words: firstRow.words
         visible: firstRow.favoritesShown
-        x: 0
+        x: firstRow.favoritesInset
         y: firstRow.favoritesY + firstRow.headHeight
-        width: parent.width
+        width: parent.width - 2 * firstRow.favoritesInset
         height: firstRow.favoritesHeight
         items: firstRow.savedSites ? (firstRow.savedSites.favorites || []) : []
         opacity: firstRow.reveal(firstRow.doors)
