@@ -639,6 +639,7 @@ Flickable {
         items: firstRow.savedSites ? (firstRow.savedSites.shelves || []) : []
         columns: firstRow.fileColumns
         fitted: firstRow.fitted
+        inset: firstRow.favoritesInset
         cardGap: firstRow.cardGap
         cardHeight: firstRow.cardHeight
         headHeight: firstRow.headHeight

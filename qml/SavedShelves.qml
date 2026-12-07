@@ -33,7 +33,10 @@ Item {
     property var path: []
     readonly property bool opened: path.length > 0
     readonly property var openedNode: opened ? path[path.length - 1] : null
-    readonly property real cardWidth: (width - cardGap * (columns - 1)) / columns
+    // Floating, the shelves and an opened shelf's sites start and end where
+    // Favorites' pills and the first and last Recent app's icons do.
+    property real inset: 0
+    readonly property real cardWidth: (width - 2 * inset - cardGap * (columns - 1)) / columns
     readonly property int perPage: columns * 2
     readonly property int pages: Math.max(1, Math.ceil(items.length / perPage))
     // Floating, the room is only as tall as the cards need: one row where
@@ -250,8 +253,9 @@ Item {
     ListView {
         id: cardRow
         objectName: "saved-shelf-cards"
+        x: shelves.inset
         y: shelves.headHeight
-        width: parent.width
+        width: parent.width - 2 * shelves.inset
         height: shelves.cardRows * shelves.cardHeight + (shelves.cardRows - 1) * shelves.cardGap
         visible: !shelves.opened
         orientation: ListView.Horizontal
@@ -408,8 +412,9 @@ Item {
     SavedPills {
         id: siteRow
         objectName: "saved-shelf-sites"
+        x: shelves.inset
         y: shelves.headHeight
-        width: parent.width
+        width: parent.width - 2 * shelves.inset
         height: shelves.cardRows * shelves.cardHeight + (shelves.cardRows - 1) * shelves.cardGap
         visible: shelves.opened
         launcher: shelves.launcher
