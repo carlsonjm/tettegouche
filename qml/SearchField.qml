@@ -133,7 +133,7 @@ Rectangle {
         }
         SuiteIcon {
             anchors.centerIn: parent
-            glyph: "x"
+            glyph: "shuffle-close"
             width: 18
             height: 18
             opacity: clearHover.hovered || clearTap.pressed ? 0.9 : 0.62
