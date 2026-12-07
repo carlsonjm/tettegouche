@@ -78,6 +78,9 @@ TestCase {
         property int guestLaunches: 0
         function beginGuestApplicationLaunch(row, catalog) { guestLaunches++; return false }
         function beginGuestRecentLaunch(row) { guestLaunches++; return false }
+        property int recentActivation: 0
+        property int recentActivated: -1
+        function activateRecentIfOpen(row) { recentActivated = row; return recentActivation }
         property int catalogActivated: -1
         function activateCatalogIfOpen(row) { catalogActivated = row; return 1 }
         function finishLaunch() { closes++ }
@@ -2942,6 +2945,22 @@ TestCase {
     // Scrolled to the very end of a long folder, a click on a file still
     // chooses it: the box drawn across empty space reads the press where it
     // is, not where it would be with the scroll counted twice.
+    // A recent application already open comes forward; it never starts again.
+    function test_recentOpenAppComesForward() {
+        fillRecent(4)
+        controller.opened()
+        waitForOpen()
+        recentStub.opened = []
+        controller.recentActivation = 1
+        verify(launcher.runRecent(0, "Used 0"))
+        compare(controller.recentActivated, 0)
+        compare(recentStub.opened, [])
+        controller.recentActivation = 0
+        verify(launcher.runRecent(1, "Used 1"))
+        compare(recentStub.opened, [1])
+        recentStub.opened = []
+    }
+
     function test_filesClickAfterScroll() {
         const before = filesMock.entries
         let many = []

@@ -187,6 +187,11 @@ void RecentUse::rebuild()
     }
 }
 
+QString RecentUse::kindFor(int row) const
+{
+    return row >= 0 && row < m_items.size() ? m_items.at(row).kind : QString();
+}
+
 QString RecentUse::applicationFor(int row) const
 {
     if (row < 0 || row >= m_items.size()) {

@@ -78,6 +78,8 @@ public:
 
     // The application a row opens: its own, or a file's usual one.
     Q_INVOKABLE QString applicationFor(int row) const;
+    // "application" or "file", or empty for no such row.
+    QString kindFor(int row) const;
     Q_INVOKABLE bool open(int row);
 
     // KDE's record of use, newest first, under the current activity.

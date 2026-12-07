@@ -1083,6 +1083,13 @@ Item {
     // awaited as a card as any launch from Search is.
     function runRecent(index, name) {
         if (!root.recentUse || index < 0 || index >= root.recentUse.count) return false
+        // An application already open comes forward rather than starting again.
+        const activation = root.launcherController.activateRecentIfOpen(index)
+        if (activation < 0) return false
+        if (activation > 0) {
+            root.launcherController.finishLaunch()
+            return true
+        }
         const waitsForWindow = root.launcherController.beginGuestRecentLaunch(index)
         if (waitsForWindow) {
             root.applicationLaunchPending = true

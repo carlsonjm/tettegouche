@@ -362,8 +362,40 @@ bool LauncherController::resultIsOpen(int row) const
 {
     const QModelIndex index = m_results->index(row, 0);
     if (searchTier(m_results->getQueryMatch(index)) != 0) return false;
-    return index.isValid() && m_context.applicationIsOpen(
-        runnerApplicationId(m_results->data(index, KRunner::ResultsModel::QueryMatchRole).value<KRunner::QueryMatch>()));
+    return index.isValid() && !openWindowFor(
+        runnerApplicationId(m_results->data(index, KRunner::ResultsModel::QueryMatchRole).value<KRunner::QueryMatch>())).isEmpty();
+}
+
+// The open window of an application, by the name its window gives. Most
+// windows give their desktop entry's own name; some give another, such as an
+// application started from an AppImage or one whose window keeps an older
+// class: their entry names that class in StartupWMClass, or it is the
+// program its entry starts. Without these, Search took such an open
+// application for a closed one and started a second.
+QString LauncherController::openWindowFor(const QString &applicationId) const
+{
+    QString windowId = m_context.windowIdForApplication(applicationId);
+    if (!windowId.isEmpty() || applicationId.isEmpty()) return windowId;
+    const KService::Ptr service = QFileInfo(applicationId).isAbsolute()
+        ? KService::serviceByDesktopPath(applicationId)
+        : KService::serviceByStorageId(applicationId);
+    if (!service) return {};
+    QStringList aliases;
+    const QString windowClass = service->property<QString>(QStringLiteral("StartupWMClass")).trimmed();
+    if (!windowClass.isEmpty()) aliases.append(windowClass);
+    const QStringList command = KShell::splitArgs(service->exec());
+    if (!command.isEmpty()) {
+        const QString program = QFileInfo(command.first()).fileName();
+        // A wrapper says nothing of the application it starts.
+        static const QStringList wrappers{QStringLiteral("env"), QStringLiteral("flatpak"), QStringLiteral("sh"),
+                                          QStringLiteral("bash"), QStringLiteral("snap"), QStringLiteral("gtk-launch")};
+        if (!program.isEmpty() && !wrappers.contains(program)) aliases.append(program);
+    }
+    for (const QString &alias : std::as_const(aliases)) {
+        windowId = m_context.windowIdForApplication(alias);
+        if (!windowId.isEmpty()) return windowId;
+    }
+    return {};
 }
 
 QString LauncherController::resultApplicationId(int row) const
@@ -394,7 +426,7 @@ int LauncherController::bringForward(const QString &applicationId)
     // What is open is read as Search opens and again at each change, so a
     // tap reads it afresh only while that reading has not answered.
     if (m_contextPending) refreshContextBlocking();
-    const QString windowId = m_context.windowIdForApplication(applicationId);
+    const QString windowId = openWindowFor(applicationId);
     if (windowId.isEmpty()) return 0;
     bool brought = false;
     if (m_contextFromKadunce) {
@@ -405,7 +437,7 @@ int LauncherController::bringForward(const QString &applicationId)
     }
     if (brought) return 1;
     refreshContextBlocking();
-    return m_context.applicationIsOpen(applicationId) ? -1 : 0;
+    return openWindowFor(applicationId).isEmpty() ? 0 : -1;
 }
 
 void LauncherController::workspaceUpdated()
@@ -1064,7 +1096,7 @@ void LauncherController::raiseBrowser(const QStringList &identities)
     // a new card and comes forward with it.
     if (m_contextPending) refreshContextBlocking();
     for (const auto &identity : identities) {
-        if (m_context.windowIdForApplication(identity).isEmpty()) continue;
+        if (openWindowFor(identity).isEmpty()) continue;
         bringForward(identity);
         return;
     }
@@ -1167,7 +1199,7 @@ void LauncherController::setRecentUse(RecentUse *recent)
 {
     m_recent = recent;
     recent->setExcluded([this](const QString &applicationId, const QString &) {
-        return m_pinned.contains(applicationId) || m_context.applicationIsOpen(applicationId)
+        return m_pinned.contains(applicationId) || !openWindowFor(applicationId).isEmpty()
             || (m_catalog && m_catalog->isHiddenApplication(applicationId));
     });
     connect(this, &LauncherController::contextChanged, recent, &RecentUse::refilter);
@@ -1189,6 +1221,14 @@ void LauncherController::setOpenWindows(OpenWindows *windows)
         if (m_contextFromKadunce || m_contextPending || !(m_view->isVisible() || filesWindowOpen())) return;
         takeContext(false, QString());
     });
+}
+
+int LauncherController::activateRecentIfOpen(int row)
+{
+    // Only a recent application: a recent file opens in its application,
+    // even when that application is open.
+    if (!m_recent || m_recent->kindFor(row) != QStringLiteral("application")) return 0;
+    return bringForward(m_recent->applicationFor(row));
 }
 
 bool LauncherController::beginGuestRecentLaunch(int row)

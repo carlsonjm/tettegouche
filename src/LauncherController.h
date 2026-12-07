@@ -147,6 +147,9 @@ public:
     // A recent application, or a recent file's usual one, is awaited as a card
     // as any launch from Search is.
     Q_INVOKABLE bool beginGuestRecentLaunch(int row);
+    // A recent application already open is brought forward: 1 when it was,
+    // -1 when it is open but could not be, 0 when it is not open.
+    Q_INVOKABLE int activateRecentIfOpen(int row);
 
     // Files carried past the sheet's edge leave as a drag any application can
     // take, offered only as a copy.
@@ -326,6 +329,7 @@ private:
     // An application's open window brought forward: 1 when it came, -1 when
     // it is open but did not come, 0 when none is open.
     int bringForward(const QString &applicationId);
+    QString openWindowFor(const QString &applicationId) const;
     void raiseBrowser(const QStringList &identities);
     // A launcher never shown, started only as the file manager, is not kept.
     void finishOrDeferQuit(bool keepReady = true);
