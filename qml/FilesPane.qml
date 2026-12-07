@@ -1500,6 +1500,13 @@ Item {
                 MouseArea {
                     id: box
                     objectName: "file-selection-box"
+                    // Over the grid's window, not inside its scrolling content:
+                    // its points are the window's, and the scroll is added to
+                    // find the tile under them. Inside the content the scroll
+                    // was counted twice, so once a folder scrolled far enough a
+                    // press on a file read as a press on empty space, was kept
+                    // here, and chose nothing.
+                    parent: files
                     anchors.fill: parent
                     z: 10
                     acceptedButtons: Qt.LeftButton
@@ -1562,15 +1569,25 @@ Item {
                     }
                 }
                 onMovementEnded: pane.browser.scroll=contentY
+                // Whether a point, given in the scene, is on no file. Handlers
+                // declared on the grid sit on its scrolling content, so their
+                // own positions already count the scroll; read through the
+                // scene, the scroll is counted once. Counting it twice, a tap
+                // on a file far down a long folder read as a tap on empty
+                // space and took the file's choice away again.
+                function emptyAt(scenePoint) {
+                    const local=files.mapFromItem(null,scenePoint.x,scenePoint.y)
+                    return files.indexAt(local.x+files.contentX,local.y+files.contentY)<0
+                }
                 TapHandler {
                     longPressThreshold: 0.5
                     onTapped: point => {
-                        if (files.indexAt(point.position.x+files.contentX,point.position.y+files.contentY)<0) {
+                        if (files.emptyAt(point.scenePosition)) {
                             pane.clearSelection(); pane.browser.focusedPath=""; files.forceActiveFocus()
                         }
                     }
                     onLongPressed: {
-                        if (files.indexAt(point.position.x+files.contentX,point.position.y+files.contentY)<0)
+                        if (files.emptyAt(point.scenePosition))
                             pane.showActionsNear("",false,files.mapToItem(pane,point.position.x,point.position.y))
                     }
                 }
@@ -1578,7 +1595,7 @@ Item {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     acceptedButtons: Qt.RightButton
                     onTapped: point => {
-                        if (files.indexAt(point.position.x+files.contentX,point.position.y+files.contentY)<0)
+                        if (files.emptyAt(point.scenePosition))
                             pane.showActions("",false,files.mapToItem(pane,point.position.x,point.position.y))
                     }
                 }
@@ -1762,15 +1779,21 @@ Item {
             RowLayout {
                 objectName: "files-open-row"
                 Layout.fillWidth: true
-                // Only once something is chosen: with nothing chosen, a tap
-                // or a double-click opens a file and the row would offer
-                // nothing.
-                visible: !pane.compact && (pane.selectedPath.length > 0 || (!!pane.selectedPaths && pane.selectedPaths.length > 0))
-                Text { Layout.fillWidth: true; text: pane.selectedPaths && pane.selectedPaths.length>1 ? words.i18np("1 selected", "%1 selected", pane.selectedPaths.length) : pane.selectedPath.split("/").pop(); elide: Text.ElideMiddle; color: tone.secondaryText; font.pixelSize: 12 }
+                // Its words and Open show only once something is chosen: with
+                // nothing chosen, a tap or a double-click opens a file and the
+                // row would offer nothing. Its room is kept all the same, so
+                // choosing a file in the bottom row never shrinks the grid
+                // under the pointer, hiding that file or taking the second
+                // click of a double-click.
+                visible: !pane.compact
+                readonly property bool chosen: pane.selectedPath.length > 0 || (!!pane.selectedPaths && pane.selectedPaths.length > 0)
+                Text { Layout.fillWidth: true; opacity: parent.chosen ? 1 : 0; Accessible.ignored: !parent.chosen; text: pane.selectedPaths && pane.selectedPaths.length>1 ? words.i18np("1 selected", "%1 selected", pane.selectedPaths.length) : pane.selectedPath.split("/").pop(); elide: Text.ElideMiddle; color: tone.secondaryText; font.pixelSize: 12 }
                 PillAction {
                     objectName: "open-file"
+                    opacity: parent.chosen ? 1 : 0
+                    Accessible.ignored: !parent.chosen
                     text: pane.browser && pane.browser.opening ? words.i18n("Opening…") : words.i18n("Open")
-                    enabled: pane.selectedPath.length>0 && !pane.browser.busy && !pane.browser.opening
+                    enabled: parent.chosen && pane.selectedPath.length>0 && !pane.browser.busy && !pane.browser.opening
                     onClicked: pane.browser.openSelected()
                 }
             }

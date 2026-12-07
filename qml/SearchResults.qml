@@ -50,6 +50,13 @@ Item {
         launcher.childLaunchFailed = false
     }
     property int pointerDwellRow: -1
+    // A result chosen by a tap or a hold: the highlight, and what opens.
+    function choose(row) {
+        pointerDwell.stop()
+        launcher.selectedChildKey = ""
+        resultList.currentIndex = row
+        launcher.searchResults.pinSelection(row)
+    }
     Timer {
         id: pointerDwell
         interval: 180
@@ -571,17 +578,20 @@ Item {
             TapHandler {
                 enabled: !launcher.guestDragged && !launcher.applicationLaunchPending
                 longPressThreshold: 0.5
-                onPressedChanged: {
-                    if (pressed) {
-                        launcher.selectedChildKey = ""
-                        resultList.currentIndex = resultDelegate.index
-                        launcher.searchResults.pinSelection(resultDelegate.index)
-                    }
-                }
+                // Nothing moves under a press: choosing this row on press would
+                // fold the highlighted row's actions away and scroll a row cut
+                // off at the foot into view, so the rows slid under the pointer
+                // and the release, landing on another row, was no tap. The row
+                // is chosen as the tap ends, and it is the one that opens.
+                onPressedChanged: if (pressed) pointerDwell.stop()
                 onTapped: {
+                    resultsArea.choose(resultDelegate.index)
                     launcher.runResult(launcher.searchResults.selectedRow())
                 }
-                onLongPressed: launcher.showResultSheet(resultDelegate.index, resultTarget, point.position)
+                onLongPressed: {
+                    resultsArea.choose(resultDelegate.index)
+                    launcher.showResultSheet(resultDelegate.index, resultTarget, point.position)
+                }
             }
             TapHandler {
                 enabled: !launcher.guestDragged && !launcher.applicationLaunchPending
