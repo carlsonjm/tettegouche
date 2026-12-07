@@ -1505,7 +1505,11 @@ Item {
         readonly property real mediumHeight: root.launcherController.guestSizesItself
             && root.launcherController.guestCardHeight > 0
             ? root.launcherController.guestCardHeight
-            : Math.min(416, root.launcherController.availableArea.height - 40)
+            : Math.min(root.helpersShown ? 416 : Math.min(universalHeight, Math.max(416, mediumChrome + firstRow.wholeReach(416 - mediumChrome))),
+                root.launcherController.availableArea.height - 40)
+        // Floating, what stands above the sections; Medium grows past 416 to
+        // end under the last section it starts, never cutting one through.
+        readonly property real mediumChrome: 2 * root.contentInset + root.modeRowReach + root.fieldHeight + firstRow.gap
         // Working, it is its full height, and in Spread never shorter than the
         // card it meets at Medium: on a large display that card is taller.
         readonly property real ownHeight: medium ? mediumHeight
