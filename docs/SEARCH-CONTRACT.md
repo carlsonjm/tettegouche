@@ -66,7 +66,7 @@ each file it opens, and Plasma's privacy setting decides what is kept.
 - The widget's settings "Recent apps" and "Recent files" each turn their
   section on, both by default, and "sectionOrder" sets their order.
   Sections that need more than the largest size keep it and scroll; the
-  setting "compactWhenFull" rests them at 416 instead. With both off nothing is read; an older
+  setting "compactWhenFull" rests them at 416 instead, grown to end under the last section begun there. With both off nothing is read; an older
   setting "offerRecent" off counts as both off.
 - A section that is on with nothing to show says so in a line, and keeps its
   room, so Search's size does not depend on what the record holds.

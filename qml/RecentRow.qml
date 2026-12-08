@@ -379,6 +379,20 @@ Flickable {
         }
         return total
     }
+    // Where the last section that starts within `room` ends, so Search at
+    // Medium ends under a whole section rather than through one.
+    function wholeReach(room) {
+        let y = 0, end = 0, count = 0
+        for (const id of order) {
+            if (!shown(id)) continue
+            if (count > 0) y += gap
+            if (y >= room) break
+            y += reachOf(id, filesReach)
+            end = y
+            ++count
+        }
+        return end
+    }
     // Where each section starts, the files as they are laid out.
     readonly property var places: {
         const found = {}
@@ -625,6 +639,7 @@ Flickable {
         items: firstRow.savedSites ? (firstRow.savedSites.shelves || []) : []
         columns: firstRow.fileColumns
         fitted: firstRow.fitted
+        inset: firstRow.favoritesInset
         cardGap: firstRow.cardGap
         cardHeight: firstRow.cardHeight
         headHeight: firstRow.headHeight
