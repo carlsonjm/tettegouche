@@ -105,6 +105,15 @@ bool WorkspaceContext::update(const QString &payload)
         }
     }
 
+    // Kadunce names other workspaces' windows apart, by window and application.
+    QVector<Application> parsedElsewhere;
+    for (const QJsonValue &value : root.value(QStringLiteral("elsewhere")).toArray()) {
+        const QJsonObject application = value.toObject();
+        const QString appId = normalized(application.value(QStringLiteral("appId")).toString());
+        const QString windowId = application.value(QStringLiteral("windowId")).toString().trimmed();
+        if (!windowId.isEmpty() && !appId.isEmpty()) parsedElsewhere.append({.windowId = windowId, .appId = appId});
+    }
+
     QString focusedId;
     const QJsonValue focusValue = root.value(QStringLiteral("focus"));
     if (focusValue.isObject()) {
@@ -113,6 +122,7 @@ bool WorkspaceContext::update(const QString &payload)
     }
 
     m_applications = std::move(parsedApplications);
+    m_elsewhere = std::move(parsedElsewhere);
     m_focusedApplicationId = focusedId;
     m_available = true;
     return true;
@@ -122,6 +132,7 @@ void WorkspaceContext::clear()
 {
     m_available = false;
     m_applications.clear();
+    m_elsewhere.clear();
     m_focusedApplicationId.clear();
 }
 
@@ -153,6 +164,14 @@ QString WorkspaceContext::windowIdForApplication(const QString &resultId) const
         }
     }
     return best ? best->windowId : QString();
+}
+
+QString WorkspaceContext::windowElsewhereForApplication(const QString &resultId) const
+{
+    const QString launcher = launcherIdentity(resultId);
+    for (const Application &application : m_elsewhere)
+        if (identitiesMatch(launcher, application.appId)) return application.windowId;
+    return {};
 }
 
 QString WorkspaceContext::focusedApplicationId() const

@@ -18,6 +18,8 @@ public:
     // A launcher is matched to open windows by its desktop entry only.
     bool applicationIsOpen(const QString &resultId) const;
     QString windowIdForApplication(const QString &resultId) const;
+    // A window of the application on another workspace, when none is here.
+    QString windowElsewhereForApplication(const QString &resultId) const;
     QString focusedApplicationId() const;
 
 private:
@@ -35,5 +37,6 @@ private:
 
     bool m_available = false;
     QVector<Application> m_applications;
+    QVector<Application> m_elsewhere;
     QString m_focusedApplicationId;
 };
