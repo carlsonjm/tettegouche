@@ -1232,7 +1232,8 @@ TestCase {
         host.currentLayout = {available: true, workspace: "d-1", workspaceName: "Work", groups: [
             {apps: ["ghostty", "claude"], names: ["Ghostty", "Claude"], stack: true},
             {apps: ["zen"], names: ["Zen"], stack: false},
-            {apps: ["mail", "notes", "files"], names: ["Mail", "Notes", "Files"], stack: true}]};
+            {apps: ["mail", "notes", "files"], names: ["Mail", "Notes", "Files"], stack: true},
+            {apps: ["haruna"], names: ["Haruna"], stack: false, pane: true}]};
         settle();
         verify(!findChild(opened.contentItem, "ambient-island-layout-form-empty").visible);
         compare(findChild(opened.contentItem, "ambient-island-layout-form-where").text, " · what's open on Work");
@@ -1240,6 +1241,7 @@ TestCase {
         compare(findChild(opened.contentItem, "ambient-island-layout-group-line-0").text, "Ghostty, Claude");
         compare(findChild(opened.contentItem, "ambient-island-layout-group-title-1").text, "Zen");
         compare(findChild(opened.contentItem, "ambient-island-layout-group-line-1").text, "On its own");
+        compare(findChild(opened.contentItem, "ambient-island-layout-group-line-3").text, "Side by side");
         verify(findChild(opened.contentItem, "ambient-island-layout-form-switch") === null);
         const save = findChild(opened.contentItem, "ambient-island-layout-form-save");
         compare(save.label, "Save");
@@ -1253,7 +1255,7 @@ TestCase {
         tap(findChild(opened.contentItem, "ambient-island-layout-group-remove-2"));
         settle();
         verify(findChild(opened.contentItem, "ambient-island-layout-group-1").visible);
-        verify(findChild(opened.contentItem, "ambient-island-layout-group-2") === null);
+        verify(findChild(opened.contentItem, "ambient-island-layout-group-3") === null);
         const name = findChild(opened.contentItem, "ambient-island-layout-name");
         name.text = "Coding";
         const closed = spyOn(opened, "closed");
@@ -1261,8 +1263,9 @@ TestCase {
         compare(host.calls.length, 2);
         compare(host.calls[1][0], "save");
         compare(host.calls[1][1], "Coding");
-        compare(host.calls[1][2].length, 2);
+        compare(host.calls[1][2].length, 3);
         compare(host.calls[1][2][1].apps, ["zen"]);
+        compare(host.calls[1][2][2].apps, ["haruna"]);
         compare(host.calls[1][3], false);
         tryCompare(closed, "count", 1);
     }
