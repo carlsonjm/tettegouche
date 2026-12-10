@@ -27,6 +27,19 @@ private Q_SLOTS:
             "applications":[{"windowId":"old","appId":"org.example.App","lastActivated":3}]})")));
         QCOMPARE(context.windowIdForApplication(QStringLiteral("org.example.App")), QStringLiteral("old"));
     }
+    void otherWorkspacesAreKeptApart()
+    {
+        WorkspaceContext context;
+        QVERIFY(context.update(QStringLiteral(R"({
+            "schema":"co.goodinput.kadunce.workspace-context","version":1,
+            "applications":[],
+            "elsewhere":[{"windowId":"far","appId":"krita"}]})")));
+        QVERIFY(context.windowIdForApplication(QStringLiteral("org.kde.krita.desktop")).isEmpty());
+        QCOMPARE(context.windowElsewhereForApplication(QStringLiteral("org.kde.krita.desktop")), QStringLiteral("far"));
+        QVERIFY(context.update(QStringLiteral(R"({
+            "schema":"co.goodinput.kadunce.workspace-context","version":1,"applications":[]})")));
+        QVERIFY(context.windowElsewhereForApplication(QStringLiteral("org.kde.krita.desktop")).isEmpty());
+    }
     void acceptsVersionOne()
     {
         WorkspaceContext context;

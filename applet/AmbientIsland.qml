@@ -1360,6 +1360,7 @@ Window {
                                         objectName: "ambient-island-layout-group-line-" + kept.index
                                         width: parent.width
                                         text: kept.modelData.stack ? kept.names.join(words.i18nc("@info between apps in a Stack", ", "))
+                                            : kept.modelData.pane ? words.i18nc("@info an app in a pane beside others", "Side by side")
                                             : words.i18nc("@info an app not in a Stack", "On its own")
                                         opacity: 0.66
                                     }

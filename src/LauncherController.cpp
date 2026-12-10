@@ -372,9 +372,12 @@ bool LauncherController::resultIsOpen(int row) const
 // class: their entry names that class in StartupWMClass, or it is the
 // program its entry starts. Without these, Search took such an open
 // application for a closed one and started a second.
-QString LauncherController::openWindowFor(const QString &applicationId) const
+QString LauncherController::openWindowFor(const QString &applicationId, bool elsewhere) const
 {
-    QString windowId = m_context.windowIdForApplication(applicationId);
+    const auto lookUp = [this, elsewhere](const QString &id) {
+        return elsewhere ? m_context.windowElsewhereForApplication(id) : m_context.windowIdForApplication(id);
+    };
+    QString windowId = lookUp(applicationId);
     if (!windowId.isEmpty() || applicationId.isEmpty()) return windowId;
     const KService::Ptr service = QFileInfo(applicationId).isAbsolute()
         ? KService::serviceByDesktopPath(applicationId)
@@ -392,7 +395,7 @@ QString LauncherController::openWindowFor(const QString &applicationId) const
         if (!program.isEmpty() && !wrappers.contains(program)) aliases.append(program);
     }
     for (const QString &alias : std::as_const(aliases)) {
-        windowId = m_context.windowIdForApplication(alias);
+        windowId = lookUp(alias);
         if (!windowId.isEmpty()) return windowId;
     }
     return {};
@@ -426,7 +429,11 @@ int LauncherController::bringForward(const QString &applicationId)
     // What is open is read as Search opens and again at each change, so a
     // tap reads it afresh only while that reading has not answered.
     if (m_contextPending) refreshContextBlocking();
-    const QString windowId = openWindowFor(applicationId);
+    QString windowId = openWindowFor(applicationId);
+    // Open on another workspace only: brought here, as Settings says apps
+    // come, rather than started again. An application that keeps one
+    // process, such as Krita, never came for a second start.
+    if (windowId.isEmpty() && m_contextFromKadunce) windowId = openWindowFor(applicationId, true);
     if (windowId.isEmpty()) return 0;
     bool brought = false;
     if (m_contextFromKadunce) {
