@@ -187,7 +187,7 @@ void LauncherController::pinCatalog(int row, bool pin)
 QString LauncherController::relatedOptionLabel(int row)
 {
     const auto match = m_results->getQueryMatch(m_results->index(row, 0));
-    const auto key = RelatedInfo::keyForSetting(match.id());
+    const auto key = RelatedInfo::keyForSetting(settingsProviderMatch(match) ? namedModule(match.id()) : match.id());
     const QHash<QString, QString> labels = {
         {QStringLiteral("bluetooth"), i18n("Open Bluetooth settings")},
         {QStringLiteral("audio"), i18n("Open Sound settings")},
@@ -209,6 +209,8 @@ QVariantList LauncherController::relatedItems(int row)
     const auto match = m_results->getQueryMatch(m_results->index(row, 0));
     if (runnerApplicationId(match) == QStringLiteral("org.kde.kdeconnect.app.desktop"))
         return m_related.items(QStringLiteral("connect"));
+    // A settings app's page for one of KDE's keeps that page's detail rows.
+    if (settingsProviderMatch(match)) return m_related.items(RelatedInfo::keyForSetting(namedModule(match.id())));
     if (!match.runner() || !match.runner()->id().contains(QStringLiteral("systemsettings"))) return {};
     return m_related.items(RelatedInfo::keyForSetting(match.id()));
 }
@@ -1037,8 +1039,10 @@ bool LauncherController::beginGuestApplicationLaunch(int row, bool catalog)
         }
     }
     if (!catalog && match.runner()
-        && match.runner()->id().contains(QStringLiteral("systemsettings")))
-        appId = QStringLiteral("systemsettings.desktop");
+        && (match.runner()->id().contains(QStringLiteral("systemsettings")) || settingsProviderMatch(match))) {
+        const auto standIn = settingsModuleApplication();
+        appId = standIn.isEmpty() ? QStringLiteral("systemsettings.desktop") : standIn;
+    }
     return prepareGuestIdentity(appId);
 }
 

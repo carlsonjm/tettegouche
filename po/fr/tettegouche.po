@@ -1632,3 +1632,23 @@ msgstr "Il a été téléchargé depuis Internet. Ne lancez que des programmes d
 #: src/FileBrowser.h
 msgid "“%1” can't be made to run here."
 msgstr "« %1 » ne peut pas être rendu exécutable ici."
+
+msgctxt "where an app was installed from"
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgctxt "where an app was installed from"
+msgid "Snap"
+msgstr "Snap"
+
+msgctxt "where an app was installed from"
+msgid "Installed for you"
+msgstr "Installée pour vous"
+
+msgctxt "where an app was installed from"
+msgid "System package"
+msgstr "Paquet système"
+
+msgctxt "an app's description · where it was installed from"
+msgid "%1 · %2"
+msgstr "%1 · %2"

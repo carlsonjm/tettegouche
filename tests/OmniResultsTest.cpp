@@ -39,9 +39,6 @@ struct Results : OmniResults {
     QString testQuery;
     QString queryString() const override { return testQuery.isNull() ? OmniResults::queryString() : testQuery; }
     int checks() const { return m_verdictChecks; }
-    QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override {
-        return mapToSource(index).data(role);
-    }
 };
 
 int main(int argc, char **argv)
@@ -746,5 +743,60 @@ int main(int argc, char **argv)
         // The list is laid out again when it is next read.
         if (many.rowCount() != 3000 || many.checks() != 6000) return failed(93);
     }
+    {
+        // The same app installed twice says where each copy came from; an
+        // app listed once says nothing more.
+        Results twice;
+        twice.testQuery = QStringLiteral("spot");
+        QStandardItemModel rows;
+        auto append = [&](const QString &title, const QString &app) {
+            KRunner::QueryMatch match(&apps);
+            match.setId(app);
+            match.setText(title);
+            match.setData(QUrl(QStringLiteral("applications:") + app));
+            auto *item = new QStandardItem(title);
+            item->setData(QVariant::fromValue(match), KRunner::ResultsModel::QueryMatchRole);
+            item->setData(QStringLiteral("Music Player"), KRunner::ResultsModel::SubtextRole);
+            rows.appendRow(item);
+        };
+        append(QStringLiteral("Spotify"), QStringLiteral("/usr/share/applications/spotify.desktop"));
+        append(QStringLiteral("Spotify"),
+               QStringLiteral("/var/lib/flatpak/exports/share/applications/com.spotify.Client.desktop"));
+        append(QStringLiteral("Spotlight"), QStringLiteral("/usr/share/applications/spotlight.desktop"));
+        twice.setSourceModel(&rows);
+        twice.invalidate();
+        if (twice.rowCount() != 3) return 120;
+        QStringList said;
+        for (int i = 0; i < twice.rowCount(); ++i)
+            said.append(twice.index(i, 0).data(KRunner::ResultsModel::SubtextRole).toString());
+        if (!said.contains(QStringLiteral("Music Player · System package"))
+            || !said.contains(QStringLiteral("Music Player · Flatpak"))
+            || !said.contains(QStringLiteral("Music Player"))) {
+            std::cout << "Sources: " << said.join(QStringLiteral(" | ")).toStdString() << '\n';
+            return 121;
+        }
+    }
+    {
+        // A settings app's place named exactly what was typed leads every
+        // app but one named the same, whatever fit came with it.
+        Runner provider(QStringLiteral("co.goodinput.Shuffle.SettingsSearch"));
+        settingsProviders().insert(provider.id(), QString());
+        KRunner::QueryMatch sound(&provider), soundApp(&apps), recorder(&apps), volume(&provider);
+        sound.setText(QStringLiteral("Sound"));
+        sound.setRelevance(0.5);
+        soundApp.setText(QStringLiteral("Sound"));
+        recorder.setText(QStringLiteral("Sound Recorder"));
+        volume.setText(QStringLiteral("Volume"));
+        volume.setRelevance(0.7);
+        const auto typed = QStringLiteral("sound");
+        if (!(resultPriority(sound, typed) < resultPriority(recorder, typed))) return 126;
+        if (!(resultPriority(soundApp, typed) < resultPriority(sound, typed))) return 127;
+        if (!(resultPriority(sound, typed) < resultPriority(volume, typed))) return 128;
+        settingsProviders().remove(provider.id());
+    }
+    // A setting's KDE page is named by its kcm word wherever it stands.
+    if (namedModule(QStringLiteral("bluetooth kcm_bluetooth")) != QStringLiteral("kcm_bluetooth")) return 122;
+    if (namedModule(QStringLiteral("kcm_pulseaudio")) != QStringLiteral("kcm_pulseaudio")) return 123;
+    if (!namedModule(QStringLiteral("dark-mode")).isEmpty()) return 124;
     return 0;
 }

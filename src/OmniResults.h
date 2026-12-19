@@ -5,6 +5,10 @@
 
 #include <KRunner/AbstractRunner>
 #include <KRunner/ResultsModel>
+#include <KRunner/RunnerManager>
+#include <KConfigGroup>
+#include <KDesktopFile>
+#include <KShell>
 #include <QDebug>
 #include <QFileInfo>
 #include <QRegularExpression>
@@ -334,10 +338,75 @@ inline QString matchFilePath(const KRunner::QueryMatch &match)
     return url.isLocalFile() ? url.toLocalFile() : QString();
 }
 
+// Settings providers: a KRunner plugin that says, with
+// X-Tettegouche-Settings=true, that it answers searches for a settings app's
+// own places, and with X-Tettegouche-Settings-Application which app that is.
+// Its answers are listed as settings are; an answer whose id names one of
+// KDE's settings pages (a kcm_ word) stands in for that page, and KDE's
+// pages found otherwise open through that app, which is started with
+// "--module" and the page's name and opens its own page for it or KDE's.
+// Keyed by the plugin's id, to the app's desktop id, or empty.
+inline QHash<QString, QString> &settingsProviders()
+{
+    static QHash<QString, QString> providers = [] {
+        QHash<QString, QString> found;
+        for (const KPluginMetaData &plugin : KRunner::RunnerManager::runnerMetaDataList()) {
+            // KRunner keeps only its own keys from a D-Bus plugin's entry,
+            // so the entry itself is read for these.
+            if (plugin.fileName().endsWith(QStringLiteral(".desktop"))) {
+                const KDesktopFile entry(plugin.fileName());
+                const auto group = entry.desktopGroup();
+                if (group.readEntry("X-Tettegouche-Settings", false))
+                    found.insert(plugin.pluginId(), group.readEntry("X-Tettegouche-Settings-Application", QString()));
+            } else if (plugin.value(QStringLiteral("X-Tettegouche-Settings"), false)) {
+                found.insert(plugin.pluginId(), plugin.value(QStringLiteral("X-Tettegouche-Settings-Application")));
+            }
+        }
+        return found;
+    }();
+    return providers;
+}
+inline bool settingsProviderMatch(const KRunner::QueryMatch &match)
+{
+    return match.runner() && settingsProviders().contains(match.runner()->id());
+}
+// The settings app that opens KDE's pages in its place, where one is
+// installed; empty otherwise.
+inline QString settingsModuleApplication()
+{
+    for (const auto &app : std::as_const(settingsProviders())) {
+        if (!app.isEmpty() && KService::serviceByStorageId(app)) return app;
+    }
+    return {};
+}
+// The first of KDE's settings pages a match's id names, from "kcm_" to the
+// next space.
+inline QString namedModule(const QString &id)
+{
+    const auto position = id.indexOf(QStringLiteral("kcm_"));
+    if (position < 0) return {};
+    return id.mid(position).section(QLatin1Char(' '), 0, 0);
+}
+// Opens one of KDE's settings pages through the settings app that stands in
+// for them; false where none does.
+inline bool openModuleThroughSettings(const QString &module)
+{
+    const auto app = settingsModuleApplication();
+    const auto service = app.isEmpty() ? KService::Ptr() : KService::serviceByStorageId(app);
+    if (!service || module.isEmpty()) return false;
+    auto words = KShell::splitArgs(service->exec());
+    words.removeIf([](const QString &word) { return word.startsWith(QLatin1Char('%')); });
+    if (words.isEmpty()) return false;
+    const auto program = words.takeFirst();
+    qInfo() << "Tettegouche Search: opens the settings page" << module << "through" << app;
+    return QProcess::startDetached(program, words + QStringList{QStringLiteral("--module"), module});
+}
+
 // Explicit provider allowlist: no shell execution, destructive session actions,
 // browser history, or online requests while the user is typing.
 inline int searchTier(const QString &id)
 {
+    if (settingsProviders().contains(id)) return 2;
     if (id == QStringLiteral("services") || id == QStringLiteral("krunner_services")
         || id == QLatin1String(WindowsWordsRunner::Id)) return 0;
     if (id == QStringLiteral("baloosearch") || id == QStringLiteral("recentdocuments")
@@ -374,13 +443,32 @@ inline bool foundInside(const KRunner::QueryMatch &match, const QString &query)
 // The words an installed app gave to be found by: its Keywords and its
 // GenericName. KDE's own app search finds an app by them, so a row it lists
 // for them is judged by them too.
-inline QStringList applicationSearchWords(const QString &applicationId) {
+inline KService::Ptr applicationService(const QString &applicationId) {
     if (applicationId.isEmpty()) return {};
     auto service = KService::serviceByStorageId(applicationId);
     if (!service && applicationId.endsWith(QStringLiteral(".desktop")))
         service = KService::serviceByStorageId(QFileInfo(applicationId).fileName());
     if (!service && QFileInfo(applicationId).isAbsolute())
         service = KService::serviceByDesktopPath(applicationId);
+    return service;
+}
+// Where an installed app came from, said only when two listed apps share a
+// name: the same app installed twice reads as one row shown twice otherwise.
+inline QString applicationSource(const QString &applicationId) {
+    const auto service = applicationService(applicationId);
+    const auto path = service ? service->entryPath() : applicationId;
+    if ((service && !service->property<QString>(QStringLiteral("X-Flatpak")).isEmpty())
+        || path.contains(QStringLiteral("/flatpak/")))
+        return i18nc("where an app was installed from", "Flatpak");
+    if ((service && !service->property<QString>(QStringLiteral("X-SnapInstanceName")).isEmpty())
+        || path.contains(QStringLiteral("/snapd/")))
+        return i18nc("where an app was installed from", "Snap");
+    if (path.startsWith(QDir::homePath()))
+        return i18nc("where an app was installed from", "Installed for you");
+    return i18nc("where an app was installed from", "System package");
+}
+inline QStringList applicationSearchWords(const QString &applicationId) {
+    const auto service = applicationService(applicationId);
     if (!service) return {};
     auto words = service->keywords();
     if (!service->genericName().isEmpty()) words.append(service->genericName());
@@ -400,6 +488,23 @@ inline int resultPriority(const KRunner::QueryMatch &match, const QString &query
         auto evidence = SearchPolicy::name(match.text(), query);
         if (evidence.confidence == SearchPolicy::Unrelated) evidence = {SearchPolicy::Context, 0};
         return NotesAfterFiles + SearchPolicy::priority(evidence, tier);
+    }
+    // A settings provider says how well each answer fits: the name typed
+    // whole, a name holding the words, a setting found by its other words,
+    // or a guess from a question's telling words.
+    if (settingsProviderMatch(match)) {
+        const auto fit = match.relevance();
+        SearchPolicy::Evidence given{fit >= 1 ? SearchPolicy::Exact : fit >= 0.9 ? SearchPolicy::NamedIntent
+            : fit >= 0.8 ? SearchPolicy::Prefix : fit >= 0.7 ? SearchPolicy::Words : SearchPolicy::Context, 0};
+        // Its own name is judged as any name is, so a place named what was
+        // typed ("Sound") leads whatever fit was passed along with it.
+        const auto named = SearchPolicy::name(match.text(), query);
+        if (named.confidence < given.confidence) given = named;
+        // A place named exactly what was typed comes before any app found
+        // only by its own search words, as Volume Control by "sound"; an app
+        // named exactly the same still stands ahead.
+        if (given.confidence == SearchPolicy::Exact) return SearchPolicy::priority(given, 0) + 1;
+        return SearchPolicy::priority(given, tier);
     }
     const bool setting = match.runner() && match.runner()->id().contains(QStringLiteral("systemsettings"));
     auto aliases = setting ? settingAliases(match.id()) : QStringList();
@@ -438,9 +543,9 @@ inline int resultPriority(const KRunner::QueryMatch &match, const QString &query
 inline QString destinationKey(const KRunner::QueryMatch &match) {
     if (!match.runner()) return {};
     const auto runner = match.runner()->id();
-    if (runner.contains(QStringLiteral("systemsettings"))) {
-        const auto position = match.id().indexOf(QStringLiteral("kcm_"));
-        if (position >= 0) return QStringLiteral("setting:") + match.id().mid(position);
+    if (runner.contains(QStringLiteral("systemsettings")) || settingsProviderMatch(match)) {
+        const auto module = namedModule(match.id());
+        if (!module.isEmpty()) return QStringLiteral("setting:") + module;
     }
     if (searchTier(match) == 0) {
         auto app = runnerApplicationId(match);
@@ -494,6 +599,7 @@ class OmniResults : public QSortFilterProxyModel
     // while it is shown, what is typed finds only those.
     Q_PROPERTY(QVariantList helpers READ helpers NOTIFY helpersChanged)
     Q_PROPERTY(bool helpersOnly READ helpersOnly WRITE setHelpersOnly NOTIFY helpersOnlyChanged)
+    Q_PROPERTY(bool settingsWithHelpers READ settingsWithHelpers WRITE setSettingsWithHelpers NOTIFY settingsWithHelpersChanged)
     // The Helpers an answer from Ask names, by Core's ids: listed first, in
     // Ask's order, whatever words were typed.
     Q_PROPERTY(QStringList askedHelpers READ askedHelpers WRITE setAskedHelpers NOTIFY askedHelpersChanged)
@@ -761,6 +867,16 @@ public:
         Q_EMIT askedHelpersChanged();
     }
     bool helpersOnly() const { return m_helpersOnly; }
+    // Whether the settings found stand with the Helpers while only Helpers
+    // are listed, as under Ask.
+    bool settingsWithHelpers() const { return m_settingsWithHelpers; }
+    void setSettingsWithHelpers(bool with) {
+        if (m_settingsWithHelpers == with) return;
+        releaseSelection();
+        m_settingsWithHelpers = with;
+        invalidate();
+        Q_EMIT settingsWithHelpersChanged();
+    }
     void setHelpersOnly(bool only) {
         if (m_helpersOnly == only) return;
         releaseSelection();
@@ -937,7 +1053,24 @@ public:
     bool querying() const { return m_results.querying(); }
     QHash<int, QByteArray> roleNames() const override { return m_results.roleNames(); }
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override {
-        return m_combined.data(mapToSource(index), role);
+        const auto value = mapToSource(index).data(role);
+        if (role != KRunner::ResultsModel::SubtextRole) return value;
+        const auto match = getQueryMatch(index);
+        if (searchTier(match) != 0) return value;
+        const auto app = runnerApplicationId(match);
+        if (app.isEmpty()) return value;
+        bool shared = false;
+        for (int i = 0; i < rowCount() && !shared; ++i) {
+            if (i == index.row()) continue;
+            const auto other = getQueryMatch(this->index(i, 0));
+            shared = searchTier(other) == 0 && other.text() == match.text()
+                && runnerApplicationId(other) != app && !runnerApplicationId(other).isEmpty();
+        }
+        if (!shared) return value;
+        const auto said = value.toString();
+        const auto source = applicationSource(app);
+        return said.isEmpty() ? source : i18nc("an app's description · where it was installed from",
+                                               "%1 · %2", said, source);
     }
     Q_INVOKABLE void clear() {
         releaseSelection();
@@ -994,6 +1127,7 @@ public:
             return m_openApplication && m_openApplication(runnerApplicationId(getQueryMatch(index)));
         if (source.model() == &m_aliases) {
             const auto module = getQueryMatch(index).data().toString();
+            if (openModuleThroughSettings(module)) return true;
             qInfo() << "Tettegouche Search: opens the settings page" << module;
             auto bus = QDBusConnection::sessionBus();
             if (bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.kde.systemsettings")).value()) {
@@ -1007,6 +1141,12 @@ public:
             return !executable.isEmpty() && QProcess::startDetached(executable,
                 {module});
         }
+        // KDE's settings page found by KDE's own search opens through the
+        // settings app that stands in for KDE's pages, where one does.
+        if (const auto match = getQueryMatch(index); match.runner()
+                && match.runner()->id().contains(QStringLiteral("systemsettings"))
+                && openModuleThroughSettings(namedModule(match.id())))
+            return true;
         qInfo() << "Tettegouche Search: runs" << getQueryMatch(index).id() << getQueryMatch(index).text();
         return m_results.run(source);
     }
@@ -1020,13 +1160,16 @@ Q_SIGNALS:
     void queryingChanged();
     void helpersChanged();
     void helpersOnlyChanged();
+    void settingsWithHelpersChanged();
     void askedHelpersChanged();
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override {
-        // Under the Helpers chip only the upkeep cards are listed.
-        if (m_helpersOnly && !helperRow(sourceModel()->index(row, 0, parent))) return false;
         // A copy: judging other rows below may move the one kept.
         const Verdict found = verdict(sourceModel()->index(row, 0, parent));
+        // Under the Helpers chip only the upkeep cards are listed, and under
+        // Ask the settings the words name stand with them.
+        if (m_helpersOnly && !helperRow(sourceModel()->index(row, 0, parent))
+            && !(m_settingsWithHelpers && (found.provider || found.setting))) return false;
         if (!found.eligible) return false;
         if (m_shownStale || m_shownRows != sourceModel()->rowCount(parent)) {
             // One row stands for each destination: for a setting, KDE's own
@@ -1040,7 +1183,9 @@ protected:
                 if (!candidate.eligible) continue;
                 const auto current = standing.constFind(candidate.key);
                 bool wins = current == standing.cend();
-                if (!wins && candidate.key.startsWith(QStringLiteral("setting:")) && candidate.setting != current->setting)
+                if (!wins && candidate.key.startsWith(QStringLiteral("setting:")) && candidate.provider != current->provider)
+                    wins = candidate.provider;
+                else if (!wins && candidate.key.startsWith(QStringLiteral("setting:")) && candidate.setting != current->setting)
                     wins = candidate.setting;
                 else if (!wins)
                     wins = candidate.priority < current->priority;
@@ -1065,6 +1210,8 @@ protected:
     struct Verdict {
         bool eligible = false;
         bool setting = false;
+        // A settings provider's answer, which stands before KDE's page.
+        bool provider = false;
         int priority = 0;
         int tier = 3;
         // How many folders down a file sits; nought for anything else.
@@ -1098,6 +1245,7 @@ protected:
             if (found.tier == 1) found.depth = int(QDir::cleanPath(matchFilePath(match)).count(QLatin1Char('/')));
             found.key = destinationKey(match);
             found.setting = runner.contains(QStringLiteral("systemsettings"));
+            found.provider = settingsProviderMatch(match);
             found.eligible = candidateEligible(match, found.priority);
             slot = m_verdictList.size();
             m_verdictList.append(found);
@@ -1227,6 +1375,7 @@ private:
     QHash<QString, int> m_frozenOrder;
     bool m_allFiles = false;
     bool m_helpersOnly = false;
+    bool m_settingsWithHelpers = false;
     QStringList m_askedHelpers;
     QString m_askedQuery;
     QString m_quietFolders;

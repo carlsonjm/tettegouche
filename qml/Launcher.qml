@@ -154,6 +154,13 @@ Item {
         property: "askedHelpers"
         value: root.askShown ? root.askClient.helpers : []
     }
+    // Ask without an answer still points somewhere: the settings page the
+    // words name stands with the Helpers, not only the web.
+    Binding {
+        target: root.searchResults
+        property: "settingsWithHelpers"
+        value: root.askShown
+    }
     Binding {
         target: root.searchResults
         property: "askedQuery"

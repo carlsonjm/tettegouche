@@ -1632,3 +1632,23 @@ msgstr "Ele foi baixado da internet. Execute apenas programas de pessoas em quem
 #: src/FileBrowser.h
 msgid "“%1” can't be made to run here."
 msgstr "Não é possível tornar “%1” executável aqui."
+
+msgctxt "where an app was installed from"
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgctxt "where an app was installed from"
+msgid "Snap"
+msgstr "Snap"
+
+msgctxt "where an app was installed from"
+msgid "Installed for you"
+msgstr "Instalado para você"
+
+msgctxt "where an app was installed from"
+msgid "System package"
+msgstr "Pacote do sistema"
+
+msgctxt "an app's description · where it was installed from"
+msgid "%1 · %2"
+msgstr "%1 · %2"

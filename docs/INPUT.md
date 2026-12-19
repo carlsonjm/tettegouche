@@ -62,7 +62,7 @@ than repeat it.
 | `Ctrl+Z`, or tap or click Undo, on a switch just set | Puts the switch back as it was, and the row offers the change again. |
 | `Down`, on a quick action | Leaves it for the first result, whose Enter it then is; `Up` from the first result comes back. |
 | Enter | Opens the highlighted result. With results still arriving, it opens the best once they settle; with no local result, or only documents found by the words inside them and none chosen, it searches the web in the browser. Under the Ask chip, with nothing listed, it sends the question to Ask at once, and never searches the web. |
-| Type a question under the Ask chip, where Split Rock's Ask is installed | Once typing pauses, Ask's answer comes above the Helpers it names. Nothing changes until a Helper is opened or Do it is tapped. Before the model is downloaded, the answer's place names the model and offers Download, Codex only where Codex is installed, and Not now; without llama.cpp it offers Install llama.cpp first. |
+| Type a question under the Ask chip, where Split Rock's Ask is installed | Once typing pauses, Ask's answer comes above the Helpers it names, with the settings the words name. Nothing changes until a Helper is opened or Do it is tapped. Before the model is downloaded, the answer's place names the model and offers Download, Codex only where Codex is installed, and Not now; without llama.cpp it offers Install llama.cpp first. |
 | Tap Open on a note Ask's answer names | Notes opens that note on its own card, and Search closes. |
 | Tap Do it on Ask's answer, where it offers one | Split Rock's broker makes the write the card names, such as keeping the answer in Notes, once, and the card says Done, or that it didn't work and why. Nothing is written before the tap. |
 | Tap Ask Codex after an answer, where Codex is signed in, or under Codex only; or press Enter under Codex only | The question goes on to Codex's own window and Search closes. Codex runs only from this tap or Enter, or from the person's own Settings switch. |
@@ -120,7 +120,7 @@ than repeat it.
 | Input | What happens |
 | --- | --- |
 | Right on a highlighted setting in the search results | Goes into its detail rows, such as connected Bluetooth devices; Down and Up move through them, and Left returns to the setting. |
-| Enter on a detail row | Opens that setting's page in System Settings. |
+| Enter on a detail row | Opens that setting's page in System Settings, or in Shuffle Settings where it is installed. |
 | Tap or click a detail row | Opens that setting's page in System Settings. It never connects, pairs, mounts or switches anything. If the page cannot open, the row says so. |
 
 ## Apps

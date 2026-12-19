@@ -199,7 +199,10 @@ paper, 10 round, 12 by 16 inside, its words at 15 as they are written, and
 beneath at 12 who gave it: "Answered on this computer · nothing changes until
 you open a Helper". The Helpers the answer names come first in its order,
 then those the words find; Install an app opens searching for the app the
-answer named. Ask changes nothing; only a Helper's row does, after a tap. Until
+answer named. The settings pages the words name stand with them, as they
+would in the list, so a question with no answer yet, or after Not now, still
+points to the setting as well as the web. Ask changes nothing; only a Helper's
+or a setting's row does, after a tap. Until
 the first words come, which on a computer without a fast graphics chip can
 take most of a minute, the box reads "Looking into it…", and beneath, "On this
 computer · an answer can take up to a minute", so the web search never stands
@@ -556,6 +559,26 @@ gets what was typed, so "install pdf editor" opens it searching. A card changes
 nothing until the person's yes on it. Shell commands, session and kill actions, browser history and online runners
 are left out.
 
+### Settings providers
+
+A settings app can answer Search for its own places through a KRunner D-Bus
+plugin whose entry says `X-Tettegouche-Settings=true`, and names the app in
+`X-Tettegouche-Settings-Application` (Shuffle Settings does, as
+`co.goodinput.Shuffle.Settings.desktop`); KRunner keeps only its own keys,
+so Search reads these from the entry itself. Its rows are listed as settings are,
+by the fit it gives each one: 1 for the place's name typed whole, 0.9 for a
+name holding the words, 0.8 and 0.7 for a page found by its other words, less
+for a guess from a question's telling words, so "dark mode" finds the
+Appearance page. A place named exactly what was typed ("Sound") comes before
+any app found only by its own search words, such as Volume Control; an app
+named exactly the same stays ahead. A row whose id holds a `kcm_` word stands for that KDE page,
+and wins over KDE's own row for it. While such an app is installed, KDE's
+pages that Search finds otherwise open through it: it is started with
+`--module` and the page's name, and opens its own page for it, or KDE's where
+it has none, so Enter never lands in KDE's System Settings beside it. Without
+one, nothing changes: KDE's pages open as they always did. Search needs no
+part of the app to build or run.
+
 ### Layouts
 
 Where Split Rock's Core keeps saved layouts, named desks of apps, each group
@@ -601,7 +624,12 @@ Firefox-family handlers are verified.
   one stop for Down and Up and share one highlight; Right goes in among the
   children, and Left comes back. Selecting one opens the parent settings page after revalidating that
   the child is still present.
-- Independent tools with similar names stay separate destinations.
+- Independent tools with similar names stay separate destinations. Two
+  installed apps of the same name, such as Spotify from the system's packages
+  and from Flathub, stay two rows; each says where it came from after its
+  description ("Music Player · Flatpak", "Music Player · System package",
+  "Snap", or "Installed for you" for one in the person's own folder). An app
+  listed once says nothing more.
 
 ## Stable interaction
 

@@ -208,6 +208,7 @@ TestCase {
         // What Ask's answer names, first among the Helpers.
         property var askedHelpers: []
         property string askedQuery: ""
+        property bool settingsWithHelpers: false
     }
     ListModel {
         id: catalog
@@ -5986,6 +5987,8 @@ TestCase {
             "Answered on this computer · nothing changes until you open a Helper")
         compare(results.askedHelpers, ["changes", "health"])
         compare(results.askedQuery, "wifi")
+        // The settings the words name stand with the Helpers under Ask.
+        verify(results.settingsWithHelpers)
         verify(!findChild(launcher, "web-fallback").visible)
         // The list starts under the answer.
         const list = findChild(launcher, "search-result-list")
@@ -6125,6 +6128,7 @@ TestCase {
         compare(askStub.typed[askStub.typed.length - 1], "")
         verify(askStub.typed.length > asked)
         compare(results.askedHelpers, [])
+        verify(!results.settingsWithHelpers)
         // Without Ask the chip keeps its name.
         askStub.available = false
         compare(pill.label, "Helpers")
