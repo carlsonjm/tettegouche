@@ -321,13 +321,13 @@ public:
         // One item becomes its own name as a zip; several, Archive.zip.
         const QStringList arguments=QStringList{QStringLiteral("--batch"),QStringLiteral("--add"),QStringLiteral("--changetofirstpath"),
             QStringLiteral("--autofilename"),QStringLiteral("zip")}+selectedPaths();
-        startArk(arguments,QFileInfo(selectedPaths().first()).path(),i18n("Compressing with Ark…"));
+        startArk(arguments,QFileInfo(selectedPaths().first()).path(),i18n("Compressing with Ark…"),true);
     }
     Q_INVOKABLE void extractSelected() {
         if(!canExtract())return;
         // Beside the archive, in a folder of its own when it holds several.
         for(const auto &p:selectedPaths())
-            startArk({QStringLiteral("--batch"),QStringLiteral("--autodestination"),QStringLiteral("--autosubfolder"),p},QFileInfo(p).path(),i18n("Extracting with Ark…"));
+            startArk({QStringLiteral("--batch"),QStringLiteral("--autodestination"),QStringLiteral("--autosubfolder"),p},QFileInfo(p).path(),i18n("Extracting with Ark…"),false);
     }
     // Hide lists the chosen names in their folder's .hidden, which KDE's file
     // layer and GNOME read, so a file keeps its name. Both are offered only in
@@ -352,10 +352,19 @@ public:
         const QUrl trash(QStringLiteral("trash:/"));
         auto *list=KIO::listDir(trash,KIO::HideProgressInfo); list->setUiDelegate(nullptr);
         auto count=std::make_shared<int>(0);
-        connect(list,&KIO::ListJob::entries,this,[count](KIO::Job *,const KIO::UDSEntryList &entries) {
-            for(const auto &entry:entries) if(entry.stringValue(KIO::UDSEntry::UDS_NAME)!=QLatin1String("."))++*count;
+        auto held=std::make_shared<QSet<QString>>();
+        connect(list,&KIO::ListJob::entries,this,[count,held](KIO::Job *,const KIO::UDSEntryList &entries) {
+            for(const auto &entry:entries) {
+                const auto name=entry.stringValue(KIO::UDSEntry::UDS_NAME);
+                if(name==QLatin1String("."))continue;
+                ++*count; held->insert(name);
+            }
         });
-        connect(list,&KJob::result,this,[this,count](KJob *job){ m_trashItems=job->error() ? 0 : *count; Q_EMIT trashChanged(); });
+        connect(list,&KJob::result,this,[this,count,held](KJob *job){
+            m_trashItems=job->error() ? 0 : *count; Q_EMIT trashChanged();
+            if(!job->error())
+                forgetTrashRecords([held](const QUrl &url){ return url.scheme()==QLatin1String("trash") && !held->contains(url.path().mid(1)); });
+        });
         auto *size=KIO::directorySize(trash); size->setUiDelegate(nullptr);
         connect(size,&KJob::result,this,[this,size]{ m_trashSize=size->error() ? QString() : QLocale().formattedDataSize(size->totalSize()); Q_EMIT trashChanged(); });
     }
@@ -574,7 +583,10 @@ public:
         if (urls.isEmpty()) return;
         auto *job=KIO::restoreFromTrash(urls,KIO::HideProgressInfo);
         job->setUiDelegate(nullptr);
-        connect(job,&KJob::result,this,[this]{ checkTrash(); });
+        connect(job,&KJob::result,this,[this,urls](KJob *j){
+            if(!j->error()) forgetTrashRecords([&urls](const QUrl &url){ return urls.contains(url); });
+            checkTrash();
+        });
         watchOperation(job,i18n("Restoring from Trash…"));
     }
     Q_INVOKABLE void deleteSelected() {
@@ -584,7 +596,10 @@ public:
         if (urls.isEmpty()) return;
         auto *job=KIO::del(urls,KIO::HideProgressInfo);
         job->setUiDelegate(nullptr);
-        connect(job,&KJob::result,this,[this]{ checkTrash(); });
+        connect(job,&KJob::result,this,[this,urls](KJob *j){
+            if(!j->error()) forgetTrashRecords([&urls](const QUrl &url){ return urls.contains(url); });
+            checkTrash();
+        });
         watchOperation(job,i18n("Deleting…"));
     }
     // The standard places, then folders mounted where removable media go.
@@ -1092,6 +1107,7 @@ public:
         if(term.isEmpty() || base.isEmpty())return;
         const auto location=searchLocation(base,term);
         if(location==path())return;
+        leaveStatus();
         if(kindOf(path())==Kind::Search) {
             auto &t=m_tabs[m_current]; t.history[t.index]=location; t.history=t.history.mid(0,t.index+1);
             t.scroll=0; t.selected.clear(); t.selection.clear(); t.focused.clear(); refresh(); save();
@@ -1099,14 +1115,16 @@ public:
         }
         go(location);
     }
-    Q_INVOKABLE void back() { if(canBack()){--m_tabs[m_current].index; m_tabs[m_current].scroll=0; refresh();} }
-    Q_INVOKABLE void forward() { if(canForward()){++m_tabs[m_current].index; m_tabs[m_current].scroll=0; refresh();} }
+    Q_INVOKABLE void back() { if(canBack()){leaveStatus(); --m_tabs[m_current].index; m_tabs[m_current].scroll=0; refresh();} }
+    Q_INVOKABLE void forward() { if(canForward()){leaveStatus(); ++m_tabs[m_current].index; m_tabs[m_current].scroll=0; refresh();} }
     Q_INVOKABLE void addTab() {
         if(m_tabs.size()>=20)return;
+        leaveStatus();
         m_tabs.append(Tab{{path()},0,0}); m_current=m_tabs.size()-1; refresh(); save();
     }
     Q_INVOKABLE void selectTab(int i) {
         if(i<0||i>=m_tabs.size()||i==m_current)return;
+        leaveStatus();
         m_current=i; refresh(); save();
     }
     Q_INVOKABLE void closeTab(int i) {
@@ -1335,7 +1353,7 @@ private:
             const auto location=m_tabs[i].history[m_tabs[i].index];
             const auto kind=kindOf(location);
             if(kind==Kind::Recent || !within(kind==Kind::Search ? searchFolderOf(location) : location,root))continue;
-            if(i==m_current) { go(home); continue; }
+            if(i==m_current) { go(home,true); continue; }
             auto &t=m_tabs[i]; t.history=t.history.mid(0,t.index+1); t.history.append(home); ++t.index;
             t.scroll=0; t.selected.clear(); t.selection.clear(); t.focused.clear(); saved=true;
         }
@@ -1514,8 +1532,11 @@ private:
         if (parent.startsWith(home + QLatin1Char('/'))) return parent.mid(home.size() + 1);
         return parent;
     }
-    void go(const QString &location) {
+    // Files going on its own, as Home from a drive that left, keeps the
+    // line that says why.
+    void go(const QString &location, bool keepStatus=false) {
         if(location==path())return;
+        if(!keepStatus)leaveStatus();
         auto &t=m_tabs[m_current]; t.history=t.history.mid(0,t.index+1);
         t.history.append(location); ++t.index; t.scroll=0; t.selected.clear(); t.selection.clear(); t.focused.clear(); refresh(); save();
     }
@@ -1614,9 +1635,57 @@ private:
         return QVariantMap{{QStringLiteral("id"),service->storageId()},{QStringLiteral("name"),service->name()},
             {QStringLiteral("icon"),service->icon()},{QStringLiteral("isDefault"),isDefault}};
     }
-    void startArk(const QStringList &arguments,const QString &workingDirectory,const QString &status) {
-        if(!QProcess::startDetached(arkPath(),arguments,workingDirectory)) { m_error=i18n("Ark could not be started."); Q_EMIT changed(); return; }
+    // Ark runs on its own, and outlives Files if Files closes first. When it
+    // ends, what it made is what is new in the folder: the line names it and
+    // it is chosen, where Files still shows that folder.
+    void startArk(const QStringList &arguments,const QString &workingDirectory,const QString &status,bool compressing) {
+        const QDir folder(workingDirectory);
+        const auto listed=[folder]{ const auto names=folder.entryList(QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System);
+            return QSet<QString>(names.cbegin(),names.cend()); };
+        const auto before=listed();
+        auto *ark=new QProcess;
+        ark->setProgram(arkPath()); ark->setArguments(arguments); ark->setWorkingDirectory(workingDirectory);
+        ark->setStandardOutputFile(QProcess::nullDevice()); ark->setStandardErrorFile(QProcess::nullDevice());
+        connect(ark,&QProcess::errorOccurred,this,[this,ark,status](QProcess::ProcessError error){
+            if(error!=QProcess::FailedToStart)return;
+            ark->deleteLater();
+            if(m_operationStatus==status)m_operationStatus.clear();
+            m_error=i18n("Ark could not be started."); Q_EMIT changed(); Q_EMIT operationChanged();
+        });
+        connect(ark,&QProcess::finished,ark,&QObject::deleteLater);
+        connect(ark,&QProcess::finished,this,[this,status,compressing,workingDirectory,before,listed]{
+            QStringList made;
+            for(const auto &name:listed()) if(!before.contains(name)) made.append(name);
+            // Elsewhere by now, or doing something else: the folder and the
+            // line belong to that.
+            if(m_operationStatus!=status)return;
+            if(made.isEmpty()) m_operationStatus=compressing ? i18n("No archive was made.") : i18n("Nothing was extracted.");
+            else if(made.size()>1) m_operationStatus=compressing ? i18np("Made 1 archive.", "Made %1 archives.", made.size()) : i18np("Extracted 1 item.", "Extracted %1 items.", made.size());
+            else m_operationStatus=compressing ? i18n("Made “%1”", made.first()) : i18n("Extracted to “%1”", made.first());
+            if(made.size()==1 && QDir::cleanPath(path())==QDir::cleanPath(workingDirectory))
+                setSelectedPath(QDir(workingDirectory).filePath(made.first()));
+            Q_EMIT operationChanged();
+        });
+        ark->start();
         m_operationStatus=status; Q_EMIT operationChanged();
+    }
+    // A line about the last thing done belongs to where it was done: going
+    // elsewhere clears it, unless an operation still runs and reports there.
+    void leaveStatus() {
+        if(m_operationStatus.isEmpty() || !m_operations.isEmpty() || m_restoring)return;
+        m_operationStatus.clear(); Q_EMIT operationChanged();
+    }
+    // Records for "Restore last trashed item" whose item has left Trash,
+    // restored or deleted here or elsewhere, are dropped, so the menu offers
+    // only what can come back.
+    void forgetTrashRecords(const std::function<bool(const QUrl &)> &gone) {
+        QSettings s; auto entries=s.value(QStringLiteral("Files/restoreTrash")).toStringList();
+        const auto count=entries.size();
+        entries.removeIf([&gone](const QString &entry){ return gone(trashRecordUrl(entry)); });
+        if(entries.size()==count)return;
+        if(entries.isEmpty()) s.remove(QStringLiteral("Files/restoreTrash"));
+        else s.setValue(QStringLiteral("Files/restoreTrash"),entries);
+        Q_EMIT operationChanged();
     }
     // A copy or move asks about a name already taken instead of stopping.
     void askAboutNames(KJob *job) {

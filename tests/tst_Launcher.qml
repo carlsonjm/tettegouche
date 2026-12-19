@@ -3786,6 +3786,31 @@ TestCase {
         filesMock.selectedPath="/home/test/Notes.txt"
         verify(findChild(launcher,"selection-copy").visible)
         filesMock.selectedPath=""
+        // A long path with a search typed and a status line: the crumbs keep
+        // whole names, the first fold into "…", and the status line gives
+        // way before any crumb is cut.
+        const crumbs=findChild(launcher,"files-crumbs")
+        const longCrumbs=[{label:"Home",path:"/home/test"}]
+        for (const name of ["Projects","Good Input Clients","Spring Catalogue","Photography Selects","Final Exports"])
+            longCrumbs.push({label:name,path:longCrumbs[longCrumbs.length-1].path+"/"+name})
+        filesMock.crumbs=longCrumbs
+        filesMock.filter="trip"
+        filesMock.operationStatus="That item is no longer in Trash."
+        wait(50)
+        const whole=() => {
+            const shown=crumbs.contentItem.children.filter(c => c.visible && c.width>0 && c.height>0)
+            return shown.every(c => c.x>=crumbs.contentX-0.5 && c.x+c.width<=crumbs.contentX+crumbs.width+0.5)
+        }
+        tryVerify(whole)
+        compare(crumbs.model[crumbs.model.length-1].label,"Final Exports")
+        if (crumbs.model.length<longCrumbs.length) {
+            compare(crumbs.model[0].label,"…")
+            verify(!findChild(launcher,"file-operation-status").visible
+                || findChild(launcher,"file-operation-status").width>=72)
+        }
+        filesMock.crumbs=[{label:"Home",path:"/home/test"}]
+        filesMock.filter=""
+        filesMock.operationStatus=""
         filesMock.tileSize=1
         launcher.setDrawerOpen(false)
         tryCompare(launcher,"drawerProgress",0)

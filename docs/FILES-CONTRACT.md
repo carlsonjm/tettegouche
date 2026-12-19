@@ -179,7 +179,14 @@ in [INPUT.md](INPUT.md).
   place. Restore there puts the chosen items back where they came from through
   KIO's own restore.
 - Compress and Extract are Ark's own batch jobs, which Plasma tracks, so Ambient
-  shows them. Files starts them and owns none of their progress.
+  shows them. Files starts them and owns none of their progress. It waits for
+  Ark to end, and Ark goes on if Files closes first. What is new in the folder
+  then is what Ark made: while the line still says Ark is working, it names
+  that, or says nothing was made, and a single new item is chosen where Files
+  still shows the folder.
+- The line beside the row's actions is about the last thing done, and belongs
+  where it was done: Back, Forward, another folder, a tab or a search clears
+  it, unless an operation still runs.
 - Trash requires confirmation and has no permanent-delete fallback. Restore
   last trashed item covers only what Files itself sent to Trash, the latest
   first, one item at a time. Each record persists the item's place in Trash
@@ -187,7 +194,11 @@ in [INPUT.md](INPUT.md).
   keeps the record after failure. Before restoring, Files asks Trash what it
   holds there; when Trash no longer holds the item, or holds another item there, from
   elsewhere or trashed at another time, because Trash changed elsewhere, the
-  record is dropped so the one behind it can be restored.
+  record is dropped so the one behind it can be restored. A record is also
+  dropped once its item is restored or deleted for good in the Trash place,
+  and whenever Files reads what Trash holds and the item is no longer there,
+  so the menu offers Restore last trashed item only while something can come
+  back.
 
 ## Files' own window
 

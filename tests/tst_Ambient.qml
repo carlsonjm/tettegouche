@@ -25,7 +25,7 @@ TestCase {
     })
     readonly property var unknownFile: ({
         id: "file-1", generation: 1, kind: "transfer", state: "running",
-        source: "Incoming file", title: "archive.part", progress: null,
+        source: "Downloading", title: "archive.zip", progress: null,
         observedSizeBytes: 2048, evidence: "filesystem",
         capabilities: {showInFiles: true}
     })
@@ -711,8 +711,9 @@ TestCase {
         const surface = createSurface(405, [unknownFile]);
         settle();
         compare(surface.percentage(unknownFile), "—");
-        compare(surface.transferBytes(unknownFile), "File size 2.0 KB");
-        compare(findChild(surface, "ambient-transfer-detail").text, "File size 2.0 KB · Incoming file");
+        compare(surface.transferBytes(unknownFile), "2.0 KB so far");
+        compare(findChild(surface, "ambient-transfer-detail").text, "2.0 KB so far · Downloading");
+        compare(findChild(surface, "ambient-transfer-title").text, "archive.zip");
         verify(!findChild(surface, "ambient-transfer-progress").visible);
         verify(!findChild(surface, "ambient-transfer-cancel").visible);
     }

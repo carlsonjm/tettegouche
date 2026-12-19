@@ -311,6 +311,9 @@ Item {
         if (!activity) return "";
         if (known(activity.processedBytes) && known(activity.totalBytes))
             return words.i18nc("bytes done of all", "%1 of %2", formatBytes(activity.processedBytes), formatBytes(activity.totalBytes));
+        // A file still arriving with no total says what is there so far.
+        if (known(activity.observedSizeBytes) && activity.evidence === "filesystem" && !ended(activity))
+            return words.i18nc("bytes written so far", "%1 so far", formatBytes(activity.observedSizeBytes));
         if (known(activity.observedSizeBytes))
             return words.i18n("File size %1", formatBytes(activity.observedSizeBytes));
         return "";

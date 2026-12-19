@@ -159,6 +159,31 @@ Item {
     // How far up from the window's bottom the keys reach, so menus open above.
     property real keysReach: 0
     readonly property string rawOperationStatus: browser ? browser.operationStatus : ""
+    // The path's crumbs keep whole names. Where the row has too little room,
+    // the first ones fold into "…", which goes to the folder above those
+    // shown, and the status line gives up its room before any crumb does.
+    readonly property var allCrumbs: browser ? browser.crumbs : []
+    FontMetrics { id: crumbFont; font: crumbProbe.font }
+    function crumbWidth(label) { return Math.min(170, Math.max(42, Math.ceil(crumbFont.advanceWidth(label)) + 20)) }
+    function crumbsWidth(list) {
+        let width = 0
+        for (let i = 0; i < list.length; ++i)
+            width += crumbWidth(list[i].label) + (i > 0 ? Math.ceil(crumbFont.advanceWidth("›")) + 8 : 0)
+        return width
+    }
+    // How many of the first crumbs fold into "…" to fit the room.
+    function foldedCrumbs(room) {
+        const all = allCrumbs
+        if (all.length < 2 || crumbsWidth(all) <= room + 0.5) return 0
+        for (let first = 1; first < all.length - 1; ++first)
+            if (crumbsWidth(crumbsFrom(first)) <= room + 0.5) return first
+        return all.length - 1
+    }
+    function crumbsFrom(first) {
+        const all = allCrumbs
+        if (first <= 0 || all.length < 2) return all
+        return [{label: "…", path: all[first - 1].path, folded: true}].concat(all.slice(first))
+    }
     // While anything runs, its own row says so; the status line is for what
     // has just finished.
     readonly property string operationStatusText: {
@@ -1366,9 +1391,22 @@ Item {
             // chosen. New folder, the order and the size are on the actions
             // sheet, from the button in search.
             RowLayout {
+                id: filesRow
                 objectName: "files-row"
                 Layout.fillWidth: true
                 spacing: 8
+                // What the row needs beside the crumbs and the status line:
+                // Back, Forward, the rule, the path's empty end, the gaps, and
+                // every other action showing.
+                readonly property real besideCrumbs: {
+                    let width = 42 + 42 + 1 + 4 * 4 + pathEnd.Layout.minimumWidth + spacing
+                    const actions = filesActionRow.children
+                    for (let i = 0; i < actions.length; ++i)
+                        if (actions[i] !== statusItem && actions[i].visible) width += actions[i].width + filesActionRow.spacing
+                    return width
+                }
+                readonly property real statusRoom: width - besideCrumbs - pane.crumbsWidth(pane.allCrumbs)
+                Action { id: crumbProbe; visible: false; text: "" }
                 RowLayout {
                     objectName: "files-navigation"
                     Layout.fillWidth: true
@@ -1380,10 +1418,14 @@ Item {
                         id: crumbsList
                         objectName: "files-crumbs"
                         visible: !pathEditor.visible
+                        readonly property real fullWidth: pane.crumbsWidth(pane.allCrumbs)
                         Layout.fillWidth: true; Layout.preferredHeight: 42
-                        Layout.preferredWidth: contentWidth; Layout.maximumWidth: contentWidth; Layout.minimumWidth: 0
+                        Layout.preferredWidth: fullWidth; Layout.maximumWidth: fullWidth; Layout.minimumWidth: 0
                         orientation: ListView.Horizontal; spacing: 4; clip: true
-                        model: pane.browser ? pane.browser.crumbs : []
+                        interactive: false
+                        // Only a change in how many fold remakes the crumbs.
+                        readonly property int folded: pane.foldedCrumbs(width)
+                        model: pane.crumbsFrom(folded)
                         onCountChanged: positionViewAtEnd()
                         onWidthChanged: positionViewAtEnd()
                         delegate: Row {
@@ -1391,8 +1433,8 @@ Item {
                             required property int index
                             height: 42; spacing: 4
                             Text { visible: index>0; text: "›"; color: tone.crumb; height: 42; verticalAlignment: Text.AlignVCenter }
-                            Action { id: crumbAction; text: modelData.label; width: Math.min(170,Math.max(42,crumbMetrics.advanceWidth+20)); onClicked: pane.browser.navigate(modelData.path)
-                                TextMetrics { id: crumbMetrics; font: crumbAction.font; text: crumbAction.text }
+                            Action { text: modelData.label; width: pane.crumbWidth(modelData.label); onClicked: pane.browser.navigate(modelData.path)
+                                Accessible.name: modelData.folded ? words.i18n("Folders above") : text
                             }
                         }
                     }
@@ -1432,6 +1474,7 @@ Item {
                     }
                 }
                 RowLayout {
+                    id: filesActionRow
                     objectName: "files-actions"
                     spacing: 8
                     // With text typed and nothing chosen, the folder and
@@ -1447,10 +1490,16 @@ Item {
                     PillAction { objectName: "selection-rename"; text: words.i18n("Rename"); visible: !pane.picking && !pane.inTrash && pane.selectedPaths && pane.selectedPaths.length===1; onClicked: pane.renameForm() }
                     PillAction { objectName: "selection-trash"; text: words.i18n("Move to Trash"); visible: !pane.picking && !pane.inTrash && pane.selectedPaths && pane.selectedPaths.length>0; onClicked: trashConfirm.open() }
                     Item {
+                        id: statusItem
                         objectName: "file-operation-status"
+                        // Shown where it has room for a few words beside the
+                        // whole path, and cut short past that.
+                        readonly property real need: (pane.showOperationSuccess ? 22 : 0) + Math.min(statusText.implicitWidth, 240)
+                        readonly property real room: Math.min(need, filesRow.statusRoom - filesActionRow.spacing)
                         Layout.minimumWidth: 0
-                        Layout.preferredWidth: visible ? statusRow.implicitWidth : 0
-                        visible: pane.operationStatusText.length > 0
+                        Layout.preferredWidth: visible ? room : 0
+                        Layout.maximumWidth: visible ? room : 0
+                        visible: pane.operationStatusText.length > 0 && filesRow.statusRoom - filesActionRow.spacing >= 72
                         implicitHeight: 20
                         Row {
                             id: statusRow
@@ -1467,9 +1516,10 @@ Item {
                                 }
                             }
                             Text {
+                                id: statusText
                                 text: pane.operationStatusText
                                 color: tone.secondaryText
-                                width: Math.min(implicitWidth, 240)
+                                width: Math.min(implicitWidth, 240, statusItem.room - (pane.showOperationSuccess ? 22 : 0))
                                 elide: Text.ElideRight
                             }
                         }

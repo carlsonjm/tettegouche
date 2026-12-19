@@ -1632,3 +1632,39 @@ msgstr "Se descargó de internet. Ejecuta solo programas de personas en las que 
 #: src/FileBrowser.h
 msgid "“%1” can't be made to run here."
 msgstr "«%1» no se puede hacer ejecutable aquí."
+
+#: src/FileBrowser.h
+#, kde-format
+msgid "Made “%1”"
+msgstr "Se creó «%1»"
+
+#: src/FileBrowser.h
+#, kde-format
+msgid "Extracted to “%1”"
+msgstr "Extraído en «%1»"
+
+#: src/FileBrowser.h
+msgid "No archive was made."
+msgstr "No se creó ningún archivo comprimido."
+
+#: src/FileBrowser.h
+msgid "Nothing was extracted."
+msgstr "No se extrajo nada."
+
+#: src/FileBrowser.h
+#, kde-format
+msgid "Made 1 archive."
+msgid_plural "Made %1 archives."
+msgstr[0] "Se creó 1 archivo comprimido."
+msgstr[1] "Se crearon %1 archivos comprimidos."
+
+#: src/FileBrowser.h
+#, kde-format
+msgid "Extracted 1 item."
+msgid_plural "Extracted %1 items."
+msgstr[0] "Se extrajo 1 elemento."
+msgstr[1] "Se extrajeron %1 elementos."
+
+#: qml/FilesPane.qml
+msgid "Folders above"
+msgstr "Carpetas superiores"

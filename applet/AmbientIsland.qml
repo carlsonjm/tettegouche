@@ -1910,7 +1910,6 @@ Window {
                                         width: parent.width
                                         text: row.suspended ? words.i18n("Paused")
                                             : overlay.surface && overlay.surface.ended(row.modelData) ? row.modelData.description || ""
-                                            : row.modelData.evidence === "filesystem" ? words.i18n("Incoming file · completion unknown")
                                             : overlay.surface ? overlay.surface.transferBytes(row.modelData) || overlay.surface.percentage(row.modelData) : ""
                                         color: row.suspended ? tone.waitingText : overlay.ink
                                         opacity: row.suspended ? 1 : 0.66

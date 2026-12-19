@@ -26,6 +26,7 @@
 #include <QJsonArray>
 #include <fcntl.h>
 #include <unistd.h>
+#include <cstdio>
 
 class FakePlayer : public QObject {
     Q_OBJECT
@@ -503,6 +504,45 @@ private Q_SLOTS:
         QTRY_VERIFY(provider.activities().isEmpty());
     }
 
+    // Firefox holds the final name as an empty file and writes "name.part"
+    // beside it, then renames the part over it.
+    void filesystemBrowserPartial() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        IncomingFileProvider provider(dir.path(),nullptr,60,400);
+        const auto final=dir.filePath(QStringLiteral("Report.pdf"));
+        QFile held(final); QVERIFY(held.open(QIODevice::WriteOnly)); held.close();
+        QFile part(dir.filePath(QStringLiteral("Report.f3IZq8-x.pdf.part"))); QVERIFY(part.open(QIODevice::WriteOnly));
+        QCOMPARE(part.write("abcd"),4); part.flush();
+        QTRY_COMPARE(provider.activities().size(),1);
+        QTRY_COMPARE(provider.activities().first().toMap().value(QStringLiteral("observedSizeBytes")).toLongLong(),qint64(4));
+        auto row=provider.activities().first().toMap(); const auto id=row.value(QStringLiteral("id"));
+        QCOMPARE(row.value(QStringLiteral("title")).toString(),QStringLiteral("Report.pdf"));
+        QCOMPARE(row.value(QStringLiteral("destinationUrl")).toString(),QUrl::fromLocalFile(final).toString());
+        QCOMPARE(row.value(QStringLiteral("fileIdentity")).toString(),Ambient::fileIdentity(final));
+        QVERIFY(provider.matchesFile(row));
+        part.close();
+        QVERIFY(::rename(QFile::encodeName(part.fileName()).constData(),QFile::encodeName(final).constData())==0);
+        QTRY_COMPARE(provider.activities().first().toMap().value(QStringLiteral("fileIdentity")).toString(),Ambient::fileIdentity(final));
+        QCOMPARE(provider.activities().size(),1);
+        QCOMPARE(provider.activities().first().toMap().value(QStringLiteral("id")),id);
+        QCOMPARE(provider.activities().first().toMap().value(QStringLiteral("title")).toString(),QStringLiteral("Report.pdf"));
+        provider.consume(id.toString());
+        QVERIFY(provider.activities().isEmpty());
+    }
+
+    // A plain "name.part" with nothing held at its name still shows the name.
+    void filesystemPlainPartial() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        IncomingFileProvider provider(dir.path(),nullptr,60,400);
+        QFile part(dir.filePath(QStringLiteral("notes.tar.gz.part"))); QVERIFY(part.open(QIODevice::WriteOnly));
+        QCOMPARE(part.write("ab"),2); part.flush();
+        QTRY_COMPARE(provider.activities().size(),1);
+        QCOMPARE(provider.activities().first().toMap().value(QStringLiteral("title")).toString(),QStringLiteral("notes.tar.gz"));
+        QCOMPARE(provider.activities().first().toMap().value(QStringLiteral("destinationUrl")).toString(),QUrl::fromLocalFile(part.fileName()).toString());
+        QCOMPARE(provider.activities().first().toMap().value(QStringLiteral("expectedPath")).toString(),dir.filePath(QStringLiteral("notes.tar.gz")));
+        part.close();
+    }
+
     void filesystemMissingDirectory() {
         QTemporaryDir parent;
         const auto child=parent.filePath(QStringLiteral("Downloads"));
@@ -540,6 +580,40 @@ private Q_SLOTS:
         model.reconcile({job},{},{fs}); QCOMPARE(model.activities().size(),2); // directory is not exact file identity
         QVERIFY(QFile::remove(path));
         model.reconcile({}, {}, {fs}); QVERIFY(model.activities().isEmpty());
+    }
+
+    // A browser's job names the final file before it is there, while the
+    // browser writes "name.part": one download, one row, with the job's
+    // progress.
+    void browserJobMeetsItsPartial() {
+        QTemporaryDir dir;
+        const auto part=dir.filePath(QStringLiteral("archlinux.iso.part"));
+        const auto final=dir.filePath(QStringLiteral("archlinux.iso"));
+        QFile file(part); QVERIFY(file.open(QIODevice::WriteOnly)); file.write("abc"); file.close();
+        ActivityModel model(QDBusConnection::sessionBus(),QString());
+        QTest::qWait(20);
+        QVariantMap fs{{QStringLiteral("id"),QStringLiteral("incoming:iso")},{QStringLiteral("generation"),1},{QStringLiteral("kind"),QStringLiteral("transfer")},{QStringLiteral("state"),QStringLiteral("running")},
+            {QStringLiteral("title"),QStringLiteral("archlinux.iso")},
+            {QStringLiteral("destinationUrl"),QUrl::fromLocalFile(part).toString()},{QStringLiteral("fileIdentity"),Ambient::fileIdentity(part)},
+            {QStringLiteral("expectedPath"),final},
+            {QStringLiteral("observedSizeBytes"),3},{QStringLiteral("evidence"),QStringLiteral("filesystem")},{QStringLiteral("capabilities"),QVariantMap{{QStringLiteral("showInFiles"),true}}}};
+        QVariantMap job{{QStringLiteral("id"),QStringLiteral("job:91")},{QStringLiteral("generation"),1},{QStringLiteral("kind"),QStringLiteral("transfer")},{QStringLiteral("state"),QStringLiteral("running")},
+            {QStringLiteral("title"),QStringLiteral("archlinux.iso")},{QStringLiteral("expectedPath"),final},
+            {QStringLiteral("progress"),0.4},{QStringLiteral("totalBytes"),1000},{QStringLiteral("processedBytes"),400},
+            {QStringLiteral("capabilities"),QVariantMap{{QStringLiteral("cancel"),true}}}};
+        model.reconcile({job},{},{fs});
+        QCOMPARE(model.activities().size(),1);
+        QCOMPARE(model.activities().first().toMap().value(QStringLiteral("progress")).toDouble(),0.4);
+        QCOMPARE(model.activities().first().toMap().value(QStringLiteral("evidence")).toString(),QStringLiteral("job+filesystem"));
+        // Another download into the same folder stays its own row.
+        QVariantMap other=fs; other[QStringLiteral("id")]=QStringLiteral("incoming:other");
+        other[QStringLiteral("expectedPath")]=dir.filePath(QStringLiteral("other.zip"));
+        const auto otherPart=dir.filePath(QStringLiteral("other.zip.part"));
+        QFile second(otherPart); QVERIFY(second.open(QIODevice::WriteOnly)); second.write("a"); second.close();
+        other[QStringLiteral("destinationUrl")]=QUrl::fromLocalFile(otherPart).toString();
+        other[QStringLiteral("fileIdentity")]=Ambient::fileIdentity(otherPart);
+        model.reconcile({job},{},{fs,other});
+        QCOMPARE(model.activities().size(),2);
     }
 
     // Set aside: media stays away until it starts playing again; a transfer

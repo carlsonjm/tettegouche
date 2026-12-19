@@ -20,6 +20,16 @@ QString destinationKey(const QVariantMap &row) {
             && row.value(QStringLiteral("fileIdentity")).toString() != identity)) return {};
     return path + QLatin1Char('\n') + identity;
 }
+// Every name a row can be matched by: the file as it is, and the file it
+// says it will become. A browser's job names the final file while the
+// browser writes a partial one beside it, so the two meet on that name.
+QStringList destinationKeys(const QVariantMap &row) {
+    QStringList keys;
+    if (const auto key = destinationKey(row); !key.isEmpty()) keys.append(key);
+    if (const auto expected = row.value(QStringLiteral("expectedPath")).toString(); !expected.isEmpty())
+        keys.append(QStringLiteral("expected:") + expected);
+    return keys;
+}
 }
 bool ActivityModel::readsPlasma() {
     // The panel's host names the running Plasma as its own version.
@@ -159,18 +169,26 @@ void ActivityModel::reconcile(const QVariantList &transfers, const QVariantList 
         it = m_destinations.erase(it);
     }
     QMap<QString, QVariantMap> fileByDestination;
+    // Each file row under every name it can be matched by; taken once, it
+    // leaves all of them.
+    QVariantList unmatchedFiles;
     for (const auto &v : files) {
-        const auto row = v.toMap(); const auto key = destinationKey(row);
-        if (!key.isEmpty() && m_consumedFiles.contains(row.value(QStringLiteral("id")).toString())) {
-            m_files.consume(row.value(QStringLiteral("id")).toString());
-        } else if (!key.isEmpty()) fileByDestination.insert(key,row);
+        const auto row = v.toMap(); const auto keys = destinationKeys(row);
+        const auto id = row.value(QStringLiteral("id")).toString();
+        if (!keys.isEmpty() && m_consumedFiles.contains(id)) {
+            m_files.consume(id);
+        } else if (!keys.isEmpty()) {
+            for (const auto &key : keys) fileByDestination.insert(key, row);
+            unmatchedFiles.append(row);
+        }
     }
     QMap<QString,int> destinationOwners;
     for (const auto &v : transfers) {
-        const auto row = v.toMap(); const auto key = destinationKey(row);
-        if (!key.isEmpty()) m_destinations[sourceKey(row)].insert(key);
+        const auto row = v.toMap();
+        for (const auto &key : destinationKeys(row)) m_destinations[sourceKey(row)].insert(key);
         for (const auto &alias : m_destinations.value(sourceKey(row))) ++destinationOwners[alias];
     }
+    QSet<QString> takenFiles;
     QVariantList rows;
     QMap<QString,QVariantMap> routes;
     QSet<QString> retained;
@@ -198,6 +216,8 @@ void ActivityModel::reconcile(const QVariantList &transfers, const QVariantList 
         for (const auto &alias : m_destinations.value(sourceKey(row))) {
             if (destinationOwners.value(alias) != 1 || !fileByDestination.contains(alias)) continue;
             const auto fs = fileByDestination.take(alias);
+            if (takenFiles.contains(fs.value(QStringLiteral("id")).toString())) continue;
+            takenFiles.insert(fs.value(QStringLiteral("id")).toString());
             m_claimedFiles[sourceKey(row)].insert(fs.value(QStringLiteral("id")).toString());
             if (fileId.isEmpty()) {
                 fileId = fs.value(QStringLiteral("id")).toString();
@@ -209,7 +229,10 @@ void ActivityModel::reconcile(const QVariantList &transfers, const QVariantList 
     }
     for (const auto &v : media) append(v.toMap(), v.toMap());
     for (const auto &v : drives) append(v.toMap(), v.toMap());
-    for (const auto &row : fileByDestination) append(row, row);
+    for (const auto &v : unmatchedFiles) {
+        const auto row = v.toMap();
+        if (!takenFiles.contains(row.value(QStringLiteral("id")).toString())) append(row, row);
+    }
     m_presentations.removeIf([&retained](const auto &e) { return !retained.contains(e.key()); });
     m_routes = routes;
     if (rows != m_rows) { m_rows = rows; Q_EMIT changed(); }

@@ -1632,3 +1632,39 @@ msgstr "Es wurde aus dem Internet geladen. Führe nur Programme von Leuten aus, 
 #: src/FileBrowser.h
 msgid "“%1” can't be made to run here."
 msgstr "„%1“ kann hier nicht ausführbar gemacht werden."
+
+#: src/FileBrowser.h
+#, kde-format
+msgid "Made “%1”"
+msgstr "„%1“ erstellt"
+
+#: src/FileBrowser.h
+#, kde-format
+msgid "Extracted to “%1”"
+msgstr "Nach „%1“ entpackt"
+
+#: src/FileBrowser.h
+msgid "No archive was made."
+msgstr "Es wurde kein Archiv erstellt."
+
+#: src/FileBrowser.h
+msgid "Nothing was extracted."
+msgstr "Es wurde nichts entpackt."
+
+#: src/FileBrowser.h
+#, kde-format
+msgid "Made 1 archive."
+msgid_plural "Made %1 archives."
+msgstr[0] "1 Archiv erstellt."
+msgstr[1] "%1 Archive erstellt."
+
+#: src/FileBrowser.h
+#, kde-format
+msgid "Extracted 1 item."
+msgid_plural "Extracted %1 items."
+msgstr[0] "1 Element entpackt."
+msgstr[1] "%1 Elemente entpackt."
+
+#: qml/FilesPane.qml
+msgid "Folders above"
+msgstr "Ordner darüber"

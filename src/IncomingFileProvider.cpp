@@ -3,12 +3,42 @@
 #include <KLocalizedString>
 #include <QFileInfo>
 #include <QDir>
+#include <QSet>
+#include <QUrl>
 #include <sys/inotify.h>
 #include <unistd.h>
 #include <cerrno>
 #include <limits>
 
 namespace {
+// Firefox salts the name it writes: eight URL-safe characters after the
+// first part of the name, before the rest, as "stem.f3IZq8Lx.tar.gz.part" for
+// "stem.tar.gz".
+QString unsalted(const QString &name) {
+    const auto dot = name.indexOf(QLatin1Char('.'));
+    if (dot <= 0 || name.size() < dot + 9) return name;
+    for (int i = dot + 1; i < dot + 9; ++i) {
+        const auto c = name.at(i);
+        if (!(c.isLetterOrNumber() && c.unicode() < 128) && c != QLatin1Char('-') && c != QLatin1Char('_')) return name;
+    }
+    if (name.size() > dot + 9 && name.at(dot + 9) != QLatin1Char('.')) return name;
+    // Eight digits are a date or a number someone chose, not salt.
+    bool digits = true;
+    for (int i = dot + 1; i < dot + 9; ++i) digits = digits && name.at(i).isDigit();
+    if (digits) return name;
+    return name.left(dot) + name.mid(dot + 9);
+}
+// Browsers write a download beside its final name and rename it there when it
+// is whole: Firefox as a salted "name.part" beside an empty "name" it holds,
+// Chromium as "name.crdownload". The arrival is the final name.
+QString partialBase(const QString &name) {
+    for (const auto suffix : {QLatin1String(".part"), QLatin1String(".crdownload"), QLatin1String(".partial")})
+        if (name.size() > suffix.size() && name.endsWith(suffix, Qt::CaseInsensitive)) {
+            const auto stripped = name.chopped(suffix.size());
+            return suffix == QLatin1String(".part") ? unsalted(stripped) : stripped;
+        }
+    return {};
+}
 QString stamp(const struct stat &s) {
     return QStringLiteral("%1:%2:%3:%4:%5").arg(s.st_size).arg(s.st_mtim.tv_sec)
         .arg(s.st_mtim.tv_nsec).arg(s.st_ctim.tv_sec).arg(s.st_ctim.tv_nsec);
@@ -146,14 +176,35 @@ void IncomingFileProvider::expire() {
     scheduleExpiry(); Q_EMIT changed();
 }
 QVariantList IncomingFileProvider::activities() const {
+    QSet<QString> held;
+    for (const auto &e : m_entries)
+        if (const auto base = partialBase(e.name); !base.isEmpty()) held.insert(base);
     QVariantList rows;
+    const QDir folder(m_directory);
     for (const auto &e : m_entries) {
+        // The empty file a browser holds at the final name is the same arrival
+        // as the partial file beside it, not a second one.
+        if (e.size == 0 && held.contains(e.name)) continue;
+        const auto base = partialBase(e.name);
+        QString destination = folder.filePath(e.name), identity = e.identity, expected;
+        if (!base.isEmpty()) {
+            // The name the browser will give the file when it ends: a job
+            // that reports it before the file is there is the same arrival.
+            expected = QDir::cleanPath(folder.filePath(base));
+            // Where the browser holds the final name, the row is addressed
+            // there, so a job reporting that file is the same arrival.
+            const auto finalPath = folder.filePath(base);
+            if (const auto heldIdentity = Ambient::fileIdentity(finalPath); !heldIdentity.isEmpty()) {
+                destination = finalPath; identity = heldIdentity;
+            }
+        }
         rows.append(QVariantMap{{QStringLiteral("id"), e.id}, {QStringLiteral("generation"), 1}, {QStringLiteral("kind"), QStringLiteral("transfer")},
-            {QStringLiteral("state"), QStringLiteral("running")}, {QStringLiteral("source"), i18n("Incoming file")}, {QStringLiteral("icon"), QStringLiteral("folder-download-symbolic")},
-            {QStringLiteral("title"), e.name}, {QStringLiteral("observedSizeBytes"), e.size}, {QStringLiteral("evidence"), QStringLiteral("filesystem")},
+            {QStringLiteral("state"), QStringLiteral("running")}, {QStringLiteral("source"), i18n("Downloading")}, {QStringLiteral("icon"), QStringLiteral("folder-download-symbolic")},
+            {QStringLiteral("title"), base.isEmpty() ? e.name : base}, {QStringLiteral("observedSizeBytes"), e.size}, {QStringLiteral("evidence"), QStringLiteral("filesystem")},
             {QStringLiteral("arrivalState"), e.settling ? QStringLiteral("settling") : QStringLiteral("changing")},
-            {QStringLiteral("destinationUrl"), QUrl::fromLocalFile(QDir(m_directory).filePath(e.name)).toString()},
-            {QStringLiteral("fileIdentity"), e.identity}, {QStringLiteral("capabilities"), QVariantMap{{QStringLiteral("showInFiles"), true}}}});
+            {QStringLiteral("destinationUrl"), QUrl::fromLocalFile(destination).toString()},
+            {QStringLiteral("fileIdentity"), identity}, {QStringLiteral("expectedPath"), expected},
+            {QStringLiteral("capabilities"), QVariantMap{{QStringLiteral("showInFiles"), true}}}});
     }
     return rows;
 }
@@ -162,6 +213,10 @@ bool IncomingFileProvider::matchesFile(const QVariantMap &row) const {
         && row.value(QStringLiteral("fileIdentity")).toString() == Ambient::fileIdentity(Ambient::localPath(row.value(QStringLiteral("destinationUrl"))));
 }
 void IncomingFileProvider::consume(const QString &id) {
-    m_entries.removeIf([&id](const auto &e) { return e.value().id == id; });
+    // The empty file held at a consumed partial's final name goes with it.
+    QSet<QString> held;
+    for (const auto &e : m_entries)
+        if (e.id == id) if (const auto base = partialBase(e.name); !base.isEmpty()) held.insert(base);
+    m_entries.removeIf([&id, &held](const auto &e) { return e.value().id == id || (held.contains(e.key()) && e.value().size == 0); });
     scheduleExpiry();
 }

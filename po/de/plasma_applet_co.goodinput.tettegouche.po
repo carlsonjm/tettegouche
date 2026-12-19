@@ -401,3 +401,13 @@ msgstr "Notizen"
 msgctxt "@action:button %1 is the widget's name"
 msgid "Open %1"
 msgstr "%1 öffnen"
+
+#: src/IncomingFileProvider.cpp
+msgid "Downloading"
+msgstr "Wird geladen"
+
+#: applet/AmbientSurface.qml
+#, kde-format
+msgctxt "bytes written so far"
+msgid "%1 so far"
+msgstr "%1 bisher"

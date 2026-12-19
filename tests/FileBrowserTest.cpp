@@ -162,6 +162,41 @@ private Q_SLOTS:
         QVERIFY(QFile::exists(moved)); QVERIFY(!recovery.canRestoreTrash());
         QFile f(moved); QVERIFY(f.open(QIODevice::ReadOnly)); QCOMPARE(f.readAll(),QByteArray("safe content"));
     }
+    // An item restored from Trash's own view is no longer offered by
+    // "Restore last trashed item".
+    void restoreInTrashForgetsRecord() {
+        if(!qgetenv("XDG_DATA_HOME").contains("tette-trash-test."))QSKIP("Requires isolated tette-trash-test.* data directory on the home filesystem");
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,dir.path());
+        QSettings().remove(QStringLiteral("Files/restoreTrash"));
+        const auto file=QDir(dir.path()).filePath(QStringLiteral("Budget.csv"));
+        { QFile f(file); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("1,2"); }
+        FileBrowser browser; browser.navigate(dir.path()); QTRY_VERIFY(!browser.busy());
+        browser.setSelectedPath(file); browser.trashSelected(); QTRY_VERIFY(!browser.working());
+        QVERIFY(browser.canRestoreTrash());
+        browser.navigate(PlaceBook::trashLocation()); QTRY_VERIFY(!browser.busy());
+        QTRY_VERIFY(!entryNamed(browser,QStringLiteral("Budget.csv")).isEmpty());
+        browser.setSelectedPath(entryNamed(browser,QStringLiteral("Budget.csv")).value(QStringLiteral("path")).toString()); browser.restoreSelected(); QTRY_VERIFY(!browser.working());
+        QTRY_VERIFY(QFile::exists(file));
+        QVERIFY(!browser.canRestoreTrash());
+    }
+    // A line about what was just done does not follow the person elsewhere.
+    void statusStaysWhereItWasSaid() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,dir.path());
+        QDir root(dir.path()); QVERIFY(root.mkdir(QStringLiteral("inner")));
+        const auto file=root.filePath(QStringLiteral("a.txt"));
+        { QFile f(file); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("a"); }
+        FileBrowser browser; browser.navigate(dir.path()); QTRY_VERIFY(!browser.busy());
+        browser.setSelectedPath(file); browser.copySelected();
+        QVERIFY(!browser.operationStatus().isEmpty());
+        browser.navigate(root.filePath(QStringLiteral("inner"))); QTRY_VERIFY(!browser.busy());
+        QCOMPARE(browser.operationStatus(),QString());
+        browser.setSelectedPath(QString()); browser.back(); QTRY_VERIFY(!browser.busy());
+        QCOMPARE(browser.operationStatus(),QString());
+    }
     void staleTrashRecordStepsAside() {
         if(!qgetenv("XDG_DATA_HOME").contains("tette-trash-test."))QSKIP("Requires isolated tette-trash-test.* data directory on the home filesystem");
         QTemporaryDir dir; QVERIFY(dir.isValid());
@@ -1149,6 +1184,9 @@ private Q_SLOTS:
         QVERIFY(browser.canCompress()); QVERIFY(!browser.canExtract());
         browser.compressSelected();
         QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(root.filePath(QStringLiteral("notes.zip"))),30000);
+        // When Ark ends, the line says what it made, which is chosen.
+        QTRY_COMPARE_WITH_TIMEOUT(browser.operationStatus(),QStringLiteral("Made “notes.zip”"),30000);
+        QCOMPARE(browser.selectedPath(),root.filePath(QStringLiteral("notes.zip")));
         // Several become Archive.zip beside them.
         browser.selectPaths({root.filePath(QStringLiteral("notes.txt")),root.filePath(QStringLiteral("plan.txt")),root.filePath(QStringLiteral("Photos"))});
         browser.compressSelected();

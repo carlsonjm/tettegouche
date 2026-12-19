@@ -364,8 +364,23 @@ checks the source's generation before sending an action.
 A nonblocking inotify descriptor observes the Downloads directory and its parent
 for recovery. Direct writes, witnessed renames, atomic arrivals, preallocation,
 and disappearance are filesystem evidence. Observed length is file size, not
-bytes transferred. A row leaves after a set quiet time, without being shown as
-complete.
+bytes transferred, and reads as what has arrived so far. A row leaves after a
+set quiet time, without being shown as complete.
+
+A browser writes a download beside its final name, as `name.part`,
+`name.crdownload` or `name.partial`, and renames it there when whole. Firefox
+also salts the part's name with eight characters after the name's first part,
+`stem.f3IZq8Lx.iso.part` for `stem.iso`, and holds `stem.iso` itself as an
+empty file. The row takes the final name,
+the empty file held there is not a second row, and the rename keeps the row.
+While the final name is held, the row is addressed to that file, so a desktop
+job reporting the same download, as Plasma's browser integration reports a
+browser's downloads with their total and progress, is one island with it.
+Where nothing is held there yet, the two still meet on the final name: the
+job names the file it will write, by its destination or, as Plasma's browser
+integration does, by the path its Destination line holds (a path, never
+words), and the partial file's row names the file
+it will become, so one download is never counted as two transfers.
 
 Only ordinary local direct children are covered. There is no recursion, browser
 scraping, notification parsing, or polling fallback. mmap writes and remote

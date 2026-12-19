@@ -162,7 +162,7 @@ than repeat it.
 | Tap or click a place | Opens that folder. |
 | Tap or click Recent | Shows the 30 files and folders used most recently, newest first, each with the folder it is in. The sort stays the order of use. |
 | Tap a folder in Recent or in a search's results | Opens it in place and clears the typed text. |
-| Tap or click a part of the path | Opens that folder. Inside your home folder the path starts at Home, as the places name it; elsewhere it starts at the system's root, /. |
+| Tap or click a part of the path | Opens that folder. Inside your home folder the path starts at Home, as the places name it; elsewhere it starts at the system's root, /. Each part keeps its whole name: where the row has too little room, the first parts fold into …, which opens the folder above the parts shown, and a line about what was just done gives its room up first. |
 | Tap or click Back or Forward, or Alt+Left or Alt+Right | Goes back or forward in this tab's history. |
 | Alt+Up | Opens the folder that holds this one. |
 | Tap or click the empty end of the path, or Ctrl+L | Shows a field in the path's place for a folder's full path. Enter goes there; Esc hides the field. |
@@ -205,8 +205,8 @@ than repeat it.
 | Enter, or tap or click Open, which shows under the files once one is chosen | Opens the selected file, as a double-click does. With nothing selected and text typed, Enter searches inside folders. |
 | Right-click a file, or tap or click ⋯ with files chosen | Their action menu: Open, Open with, Copy, Cut, Rename, Move to Trash, Compress, Extract here for archives, Restore last trashed item, Select all, Hide or Unhide, Properties, and for a folder, Paste into it. |
 | Choose Open with | Lists the applications for the file's kind, the default first; Show all applications lists every one, with a filter. "Always use it" makes the pick KDE's default for that kind. A tap opens the file and closes Search. |
-| Choose Compress | Ark makes a zip beside the first: one item keeps its name, several make Archive.zip. Its progress shows in Ambient. |
-| Choose Extract here | Ark unpacks each archive beside itself, in a folder of its own when it holds several items. Its progress shows in Ambient. |
+| Choose Compress | Ark makes a zip beside the first: one item keeps its name, several make Archive.zip. Its progress shows in Ambient. When Ark is done, the line says what it made, and the archive is chosen. |
+| Choose Extract here | Ark unpacks each archive beside itself, in a folder of its own when it holds several items. Its progress shows in Ambient. When Ark is done, the line says where it went. |
 | Choose Hide | Takes the chosen files out of Files under their own names, listed in their folder's `.hidden`, which Dolphin reads too. The eye shows them dimmed, and Unhide brings them back. A name starting with a dot is hidden by that name, and a folder that cannot be written offers neither. |
 | With one file or folder chosen, choose Properties in its menu, or press Alt+Enter | Shows its kind, size, folder and dates. A folder's total size and what it holds follow once counted; a photo adds its dimensions, date taken and camera, a song its title, artist, album and length, a video its dimensions and length. Close or Esc puts it away. |
 | Right-click empty space or the empty end of the path, or touch and hold either | The folder's action menu: Paste here, Select all, New tab, Refresh, New folder, Restore last trashed item, Empty Trash. Recent, a search and a folder that cannot be written offer no Paste here or New folder. |
@@ -218,7 +218,7 @@ than repeat it.
 | Ctrl+A, or Select all | Selects everything in the folder. |
 | F2, or Rename | Shows a field to rename the one selected item, its name selected and its extension left. Enter or Rename renames it; Esc or Cancel leaves it. |
 | Delete, or Move to Trash | Asks first, naming the file or how many; Move to Trash moves them. Nothing is deleted permanently. In Trash, Delete asks instead whether to delete the chosen items for good. |
-| Restore last trashed item | Brings back the last item Files moved to Trash; again, the one before it. |
+| Restore last trashed item | Brings back the last item Files moved to Trash; again, the one before it. An item restored or deleted for good in Trash, or gone from Trash elsewhere, is no longer offered. |
 | Tap or click New folder | Shows a name field. Enter or Create makes the folder; Esc or Cancel leaves it. |
 | Drag a file with the mouse, or touch and hold it and then drag | Carries the selection, labelled with the folder or place under it; dropped on a folder, a place or a mounted drive, it is copied there, and dropped on Trash it goes to Trash. Folders dropped on the places' empty room become places. Near the top or bottom edge the list scrolls. Dropped anywhere else inside Files, nothing happens. |
 | Carry files past the edge of Files | They leave Files and go on as the system's own drag, for any application, on this display or another. Dropped on one, it receives a copy; the originals stay. Dropped on nothing, nothing happens. |
